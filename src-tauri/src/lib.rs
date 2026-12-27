@@ -88,6 +88,8 @@ mod wall2_youtube_log;
 mod wall2_outlook_log;
 mod wall2_youtube_played;
 mod wall2_omni;
+#[cfg(any(windows, test))]
+mod screen_saver;
 mod wall2_power;
 mod wall2_signals;
 mod wall2_recorder;
@@ -3012,6 +3014,9 @@ pub fn run() {
                 #[cfg(windows)]
                 {
                     start_displays_worker();
+                    if let Ok(dir) = app.path().app_config_dir() {
+                        screen_saver::start(dir);
+                    }
                     wall2_power::start_idle_poller(app.handle().clone());
                     display_watch::set_on_displays_changed(on_displays_changed);
                     wall2_window::install_guard(&window);

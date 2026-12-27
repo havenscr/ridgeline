@@ -15,7 +15,8 @@
      delivered even when the window is not focused). If the display comes back
      on and the only input in the following second was small mouse movement
      (a phantom nudge), it sends off again. Any key, click, touch or larger
-     movement leaves the mode. At most 20 re-offs an hour.
+     movement leaves the mode. At most 20 re-offs an hour. The Windows screensaver
+     is held back while the mode runs (`screen_saver`), or it would light them again.
 
   This module never takes a wake lock (rule R1): no SetThreadExecutionState,
   no PowerSetRequest. The decision logic is pure and unit tested; the Windows
@@ -782,6 +783,11 @@ mod sys {
                     Action::ClearInput => clear_input(),
                     Action::ResetMovement => reset_movement(),
                     Action::Emit { active, reason } => {
+                        if active {
+                            crate::screen_saver::hold();
+                        } else {
+                            crate::screen_saver::release();
+                        }
                         ACTIVE.store(active, Ordering::SeqCst);
                         let _ = app.emit("monitors-off-mode", ModeState { active, reason });
                     }
@@ -815,6 +821,7 @@ mod sys {
     pub fn shutdown() {
         send(Event::Shutdown);
         disarm_watcher();
+        crate::screen_saver::release();
     }
 }
 

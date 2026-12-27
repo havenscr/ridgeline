@@ -4,6 +4,7 @@
 
 - Keyboard music: with a keyboard light program on this PC (`keyboardLightsUrl` in `feeds.json`), Office moods gains a Keyboard chip. Its switch plays the music on the keyboard alone; its card shows the keyboard live and picks the looks.
 - Music sync also turns on the keyboard. The switch for that is in the light sync settings and on the Keyboard card, and is on by default.
+- Screens off holds the Windows screensaver back until you return. It used to start after its usual wait and light the screens again.
 
 ## 1.0.2
 
