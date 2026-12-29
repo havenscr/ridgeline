@@ -10,7 +10,7 @@ const TABS = [
   ['look', 'Look'],
   ['music', 'Music'],
   ['keys', 'Key effects'],
-  ['board', 'Whole board'],
+  ['colors', 'Colors'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -65,18 +65,6 @@ function LookTab({ s, about }: { s: KeyboardState; about: KeyboardAbout }) {
   return (
     <>
       <Looks label="Look" list={about.routines} picked={s.look} onPick={(look) => change({ look })} />
-      {about.palettes && (
-        <Part title="Colors">
-          <div className="kb-looks" role="group" aria-label="Colors">
-            {about.palettes.map(([id, name, colors]) => (
-              <button key={id} type="button" className={`u-pal${id === s.palette ? ' picked' : ''}`} data-palette={id} aria-pressed={id === s.palette} onClick={() => change({ palette: id })} {...tip('For the looks that move. The still ones have their own colors.')}>
-                <span className="u-pal-sw" aria-hidden="true" style={{ background: `linear-gradient(90deg, ${colors.map((c, i) => `${css(c)} ${(i / colors.length) * 100}% ${((i + 1) / colors.length) * 100}%`).join(', ')})` }} />
-                <span className="u-mood-name">{name}</span>
-              </button>
-            ))}
-          </div>
-        </Part>
-      )}
       <Part title={nameOf(about.routines, s.look)}>
         <Options of={s.look} list={ownOptions(about, s, s.look)} values={s.options?.[s.look]} />
         <Slide id="kb-page-speed" label="Speed" min={SPEED_MIN} max={SPEED_MAX} step={0.05} usual={1} value={s.speed} words={`${s.speed.toFixed(2).replace(/0$/, '')}x`} note="How fast the look moves." onChange={(speed) => change({ speed })} />
@@ -170,13 +158,28 @@ function Battery({ percent: left, at }: { percent: number; at: number }) {
   );
 }
 
-function BoardTab({ s }: { s: KeyboardState }) {
+/** The color themes, and how bright, light and pure the colors are. */
+function ColorsTab({ s, about }: { s: KeyboardState; about: KeyboardAbout }) {
   return (
-    <Part title="Whole keyboard">
-      {s.bright !== undefined && <Slide id="kb-page-bright" label="Brightness" min={0.1} max={1} step={0.05} usual={1} value={s.bright} words={percent(s.bright)} note="How bright the whole keyboard is." onChange={(bright) => change({ bright })} />}
-      <Slide id="kb-page-tone" label="Light or dark" min={0} max={100} step={1} usual={50} value={s.tone} words={String(Math.round(s.tone))} note="50 is the look as made. Lower dims the whole keyboard, higher moves the colors toward white." onChange={(tone) => change({ tone })} />
-      {s.depth !== undefined && <Slide id="kb-page-depth" label="Color depth" min={0} max={1} step={0.05} usual={1} value={s.depth} words={percent(s.depth)} note="All the way right is the purest color." onChange={(depth) => change({ depth })} />}
-    </Part>
+    <>
+      {about.palettes && (
+        <Part title="Theme">
+          <div className="kb-looks" role="group" aria-label="Theme">
+            {about.palettes.map(([id, name, colors]) => (
+              <button key={id} type="button" className={`u-pal${id === s.palette ? ' picked' : ''}`} data-palette={id} aria-pressed={id === s.palette} onClick={() => change({ palette: id })} {...tip('My colors, Quiet, Landmarks and Blend keep their own colors.')}>
+                <span className="u-pal-sw" aria-hidden="true" style={{ background: `linear-gradient(90deg, ${colors.map((c, i) => `${css(c)} ${(i / colors.length) * 100}% ${((i + 1) / colors.length) * 100}%`).join(', ')})` }} />
+                <span className="u-mood-name">{name}</span>
+              </button>
+            ))}
+          </div>
+        </Part>
+      )}
+      <Part title="Whole keyboard">
+        {s.bright !== undefined && <Slide id="kb-page-bright" label="Brightness" min={0.1} max={1} step={0.05} usual={1} value={s.bright} words={percent(s.bright)} note="How bright the whole keyboard is." onChange={(bright) => change({ bright })} />}
+        <Slide id="kb-page-tone" label="Light or dark" min={0} max={100} step={1} usual={50} value={s.tone} words={String(Math.round(s.tone))} note="50 is the look as made. Lower dims the whole keyboard, higher moves the colors toward white." onChange={(tone) => change({ tone })} />
+        {s.depth !== undefined && <Slide id="kb-page-depth" label="Color depth" min={0} max={1} step={0.05} usual={1} value={s.depth} words={percent(s.depth)} note="All the way right is the purest color." onChange={(depth) => change({ depth })} />}
+      </Part>
+    </>
   );
 }
 
@@ -229,7 +232,7 @@ export function KeyboardPage({ shown }: { shown: boolean }) {
             {tab === 'look' && <LookTab s={s} about={about} />}
             {tab === 'music' && <MusicTab s={s} about={about} on={status?.on === true} />}
             {tab === 'keys' && <KeysTab s={s} about={about} />}
-            {tab === 'board' && <BoardTab s={s} />}
+            {tab === 'colors' && <ColorsTab s={s} about={about} />}
           </div>
         </>
       )}

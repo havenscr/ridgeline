@@ -85,14 +85,13 @@ it('a wall whose status cannot be read has no Keyboard group either', async () =
   expect(railTab()).toBeNull();
 });
 
-it('the Look tab picks a look and its colors, and shows the settings of that look only', async () => {
+it('the Look tab picks a look and shows the settings of that look only', async () => {
   await openPage();
   expect(railTab()?.textContent).toContain('Pixel rain');
-  fireEvent.click(screen.getByRole('button', { name: 'Lava' }));
   fireEvent.change(screen.getByLabelText('Resting color'), { target: { value: '#ff0000' } });
   fireEvent.change(screen.getByLabelText('Trail length'), { target: { value: '2.5' } });
   await flush();
-  expect(sent).toEqual([{ palette: 'lava' }, { opt: ['rain', 'rest', '#ff0000'] }, { opt: ['rain', 'trail', 2.5] }]);
+  expect(sent).toEqual([{ opt: ['rain', 'rest', '#ff0000'] }, { opt: ['rain', 'trail', 2.5] }]);
   expect((screen.getByLabelText('Trail length') as HTMLInputElement).value).toBe('2.5');
   fireEvent.click(screen.getByRole('button', { name: 'My colors' }));
   expect(screen.queryByLabelText('Trail length')).toBeNull();
@@ -165,6 +164,7 @@ it('a theme made on the light page appears without a restart, and nothing is rea
   program.themes = [['own3fa94c01', 'Dusk', ['#112233']]];
   await flush(CARD_POLL_MS * 3);
   expect(asked).toBe(2);
+  tab('Colors');
   fireEvent.click(screen.getByRole('button', { name: 'Dusk' }));
   await flush();
   expect(sent).toEqual([{ palette: 'own3fa94c01' }]);
@@ -175,14 +175,15 @@ it('a theme made on the light page appears without a restart, and nothing is rea
   expect(asked).toBe(3);
 });
 
-it('Whole board sets brightness and color depth, and Pause for Launcher lets go of the keyboard', async () => {
+it('Colors picks a theme and sets brightness and color depth, and Pause for Launcher lets go of the keyboard', async () => {
   await openPage();
-  tab('Whole board');
+  tab('Colors');
+  fireEvent.click(screen.getByRole('button', { name: 'Lava' }));
   fireEvent.change(screen.getByLabelText('Brightness'), { target: { value: '0.4' } });
   fireEvent.change(screen.getByLabelText('Color depth'), { target: { value: '1' } });
   fireEvent.click(screen.getByRole('button', { name: 'Pause for Launcher' }));
   await flush();
-  expect(sent).toEqual([{ bright: 0.4 }, { depth: 1 }, { paused: true }]);
+  expect(sent).toEqual([{ palette: 'lava' }, { bright: 0.4 }, { depth: 1 }, { paused: true }]);
   expect(screen.getByRole('button', { name: 'Turn lights back on' })).toBeTruthy();
   expect(railTab()?.textContent).toContain('Paused');
 });
@@ -202,7 +203,7 @@ it('a light program from before this page shows what it has', async () => {
   expect(screen.getByLabelText('Speed')).toBeTruthy();
   tab('Key effects');
   expect(screen.getByRole('switch', { name: 'All' })).toBeTruthy();
-  tab('Whole board');
+  tab('Colors');
   expect(screen.queryByLabelText('Brightness')).toBeNull();
   expect(screen.getByLabelText('Light or dark')).toBeTruthy();
 });
