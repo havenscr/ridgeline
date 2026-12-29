@@ -232,7 +232,7 @@ pub(crate) fn shutdown() {
 // Section: the card
 
 fn id(v: &Value) -> bool {
-    v.as_str().is_some_and(|s| (1..=24).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'))
+    v.as_str().is_some_and(|s| (1..=24).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'))
 }
 
 /// `#rrggbb`.
@@ -246,7 +246,7 @@ fn choice(change: &Value) -> Option<Value> {
     let m = change.as_object().filter(|m| m.len() == 1)?;
     let (key, v) = m.iter().next()?;
     let ok = match key.as_str() {
-        "look" | "palette" | "music" => id(v),
+        "look" | "palette" | "music" | "scene" => id(v),
         "opt" => match v.as_array().map(Vec::as_slice) {
             Some([effect, setting, to]) => id(effect) && id(setting) && (to.is_boolean() || to.as_f64().is_some_and(|n| (0.0..=100.0).contains(&n)) || color(to)),
             _ => false,
@@ -273,7 +273,7 @@ pub struct KeyboardStatus {
 /// Only the parts the card and the Tools page draw.
 fn shape_state(v: &Value) -> Option<Value> {
     let m = v.as_object()?;
-    let keep = ["look", "palette", "music", "speed", "tone", "bright", "depth", "eggs_on", "eggs", "options", "playing", "paused", "problem", "frame", "hits", "hearing"];
+    let keep = ["look", "palette", "music", "speed", "tone", "bright", "depth", "eggs_on", "eggs", "options", "playing", "paused", "problem", "frame", "hits", "hearing", "scenes", "themes", "battery"];
     Some(Value::Object(m.iter().filter(|(k, _)| keep.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect()))
 }
 
@@ -350,18 +350,18 @@ mod tests {
 
     #[test]
     fn the_card_changes_one_listed_choice_at_a_time() {
-        for ok in [json!({"look":"rain"}), json!({"music":"rings"}), json!({"palette":"ocean"}), json!({"tone":50}), json!({"speed":1.5}), json!({"eggs_on":false}), json!({"paused":false}), json!({"opt":["rings","snare",true]}), json!({"opt":["rings","kick_sens",70]}), json!({"opt":["rain","rest","#19C5ff"]}), json!({"eggs":{"blast":false}}), json!({"bright":0.5}), json!({"depth":0})] {
+        for ok in [json!({"look":"rain"}), json!({"music":"rings"}), json!({"palette":"ocean"}), json!({"tone":50}), json!({"speed":1.5}), json!({"eggs_on":false}), json!({"paused":false}), json!({"opt":["rings","snare",true]}), json!({"opt":["rings","kick_sens",70]}), json!({"opt":["rain","rest","#19C5ff"]}), json!({"eggs":{"blast":false}}), json!({"bright":0.5}), json!({"depth":0}), json!({"scene":"3fa94c01"}), json!({"palette":"own3fa94c01"})] {
             assert_eq!(choice(&ok), Some(ok.clone()));
         }
-        for bad in [json!({}), json!([]), json!({"home":3}), json!({"look":"../x"}), json!({"look":""}), json!({"tone":"50"}), json!({"tone":101}), json!({"eggs_on":1}), json!({"look":"rain","tone":5}), json!({"opt":["rings","snare"]}), json!({"opt":["rings","snare",null]}), json!({"opt":["rings","snare","on"]}), json!({"opt":["../x","snare",true]}), json!({"opt":["rings","kick_sens",101]}), json!({"opt":"rings"}), json!({"opt":["rain","rest","#19c5f"]}), json!({"opt":["rain","rest","19c5ff0"]}), json!({"opt":["rain","rest","#19c5fg"]}), json!({"eggs":{}}), json!({"eggs":{"blast":1}}), json!({"eggs":{"../x":true}}), json!({"eggs":{"blast":true,"code":true}}), json!({"eggs":true}), json!({"bright":"1"}), json!({"play":"blast"})] {
+        for bad in [json!({}), json!([]), json!({"home":3}), json!({"look":"../x"}), json!({"look":""}), json!({"tone":"50"}), json!({"tone":101}), json!({"eggs_on":1}), json!({"look":"rain","tone":5}), json!({"opt":["rings","snare"]}), json!({"opt":["rings","snare",null]}), json!({"opt":["rings","snare","on"]}), json!({"opt":["../x","snare",true]}), json!({"opt":["rings","kick_sens",101]}), json!({"opt":"rings"}), json!({"opt":["rain","rest","#19c5f"]}), json!({"opt":["rain","rest","19c5ff0"]}), json!({"opt":["rain","rest","#19c5fg"]}), json!({"eggs":{}}), json!({"eggs":{"blast":1}}), json!({"eggs":{"../x":true}}), json!({"eggs":{"blast":true,"code":true}}), json!({"eggs":true}), json!({"bright":"1"}), json!({"play":"blast"}), json!({"scene":["3fa94c01"]}), json!({"scene_del":"3fa94c01"})] {
             assert_eq!(choice(&bad), None, "{bad}");
         }
     }
 
     #[test]
     fn the_state_carries_only_what_the_card_draws() {
-        let s = shape_state(&json!({"look":"rain","frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1,"opts":{},"home":255,"unsaved":"C:/secret"})).unwrap();
-        assert_eq!(s, json!({"look":"rain","frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1}));
+        let s = shape_state(&json!({"look":"rain","frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1,"scenes":[["3f","Work",true]],"themes":[],"battery":{"percent":84,"at":1},"opts":{},"home":255,"unsaved":"C:/secret"})).unwrap();
+        assert_eq!(s, json!({"look":"rain","frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1,"scenes":[["3f","Work",true]],"themes":[],"battery":{"percent":84,"at":1}}));
         assert_eq!(shape_state(&json!([1])), None);
     }
 

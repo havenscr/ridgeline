@@ -10,6 +10,7 @@ import { knob } from './long';
  *   ?kb=down     set up, but the light program does not answer
  *   ?kb=paused   the light program is paused by hand
  *   ?kbhits=none a light program from before the hit settings and the Tools page
+ *   ?kbscenes=<n> how many scenes are saved (4)
  *   ?kblook=<id>, ?kbmusic=<id>   the look and the music effect it starts with
  */
 const KEYS: [number, number, number][] = [
@@ -29,11 +30,18 @@ const ROUTINES = [
   ['arcade', 'Arcade chase', 'Yellow muncher eats dots, three ghosts behind.'],
   ['rain', 'Pixel rain', 'Bright pixels fall over a soft glow.'],
   ['ripple', 'Neon ripple', 'Rings spread out from a new spot.'],
+  ['campfire', 'Campfire', 'Flames rise from the bottom row. Best in Lava or Halloween.'],
+  ['waves', 'Ocean waves', 'Swells roll to the right with pale foam on top.'],
+  ['wheel', 'Color wheel', 'The colors turn around the middle.'],
+  ['lamp', 'Lava lamp', 'Slow blobs rise, sink and melt together.'],
+  ['storm', 'Thunderstorm', 'Dark drifting clouds and a bolt now and then.'],
   ['breathe', 'Soft breathing', 'Your own colors. The whole board slowly dims and brightens.'],
   ['a', 'My colors', 'Violet, cyan, amber and pink. What you set up.'],
   ['b', 'Quiet', 'Warm white, special keys pink.'],
   ['c', 'Landmarks', 'Deep blue, the keys you hunt for in cyan and pink.'],
   ['d', 'Blend', 'Cyan on the left to pink on the right.'],
+  ['zones', 'Color zones', 'Letters, numbers, arrows and number pad each get a color.'],
+  ['games', 'Game keys', 'WASD and arrows stand out, the keys around them a little.'],
 ];
 const MUSIC = [
   ['rings', 'Rings', 'A ring bursts from a new spot on every beat.'],
@@ -49,6 +57,12 @@ const PALETTES = [
   ['forest', 'Forest', [[60, 190, 255], [100, 230, 255], [84, 215, 255], [44, 220, 220]]],
   ['candy', 'Candy', [[140, 125, 255], [190, 115, 255], [236, 125, 255], [14, 130, 245]]],
   ['moonlight', 'Moonlight', [[148, 50, 255], [165, 130, 255], [28, 35, 255], [24, 130, 235]]],
+  ['cyberpunk', 'Cyberpunk', [[40, 255, 255], [237, 245, 255], [132, 255, 255], [20, 255, 255]]],
+  ['polar', 'Polar', [[107, 210, 255], [141, 230, 255], [191, 194, 255], [110, 218, 214]]],
+  ['blossom', 'Blossom', [[240, 208, 255], [236, 133, 255], [238, 21, 255], [240, 163, 255]]],
+  ['royal', 'Royal', [[31, 229, 255], [198, 226, 255], [176, 226, 255], [26, 255, 255]]],
+  ['halloween', 'Halloween', [[18, 255, 255], [194, 226, 255], [6, 255, 255], [23, 255, 255]]],
+  ['ae', 'AE', [[17, 189, 255], [183, 163, 255], [128, 255, 200], [149, 224, 255]]],
 ];
 const OPTIONS: Record<string, readonly Option[]> = {
   sunset: [
@@ -110,6 +124,25 @@ const OPTIONS: Record<string, readonly Option[]> = {
   breathe: [
     ['low', 'Dimmest point', 'range', 0.35, 0.1, 1, 0.05],
   ],
+  glow: [
+    ['color', 'Color', 'color', [233, 215, 255]],
+    ['strength', 'Strength', 'range', 1, 0.1, 1, 0.05],
+    ['fade', 'Fade time', 'range', 0.8, 0.2, 2.5, 0.1],
+  ],
+  status: [
+    ['caps', 'Caps', 'color', [22, 255, 255]],
+    ['num', 'Num', 'color', [0, 0, 255]],
+    ['mic', 'Mic', 'color', [0, 255, 255]],
+    ['strength', 'Strength', 'range', 1, 0.1, 1, 0.05],
+  ],
+  typing: [
+    ['color', 'Color', 'color', [8, 250, 255]],
+    ['strength', 'Strength', 'range', 1, 0.1, 1, 0.05],
+  ],
+  campfire: [
+    ['rest', 'Resting color', 'color', 5],
+    ['height', 'Flame height', 'range', 1, 0.4, 1.8, 0.1],
+  ],
   backspace: [
     ['color', 'Color', 'color', [4, 245, 255]],
     ['strength', 'Strength', 'range', 1, 0.1, 1, 0.05],
@@ -128,6 +161,9 @@ const OPTIONS: Record<string, readonly Option[]> = {
   ],
 };
 const VALUES: Record<string, Record<string, OptionValue>> = {
+  glow: { color: '#ff28a0', strength: 1, fade: 0.8 },
+  status: { caps: '#ff8400', num: '#ffffff', mic: '#ff0000', strength: 1 },
+  typing: { color: '#ff3505', strength: 1 },
   sunset: { line: '#28faff' },
   aurora: { size: 1 },
   arcade: { rest: '#9678ff', dots: '#af783e', muncher: '#ffef00', ghosts: 3 },
@@ -137,6 +173,7 @@ const VALUES: Record<string, Record<string, OptionValue>> = {
   bars: { sens: 50, rest: '#9678ff' },
   flood: { kick: true, kick_sens: 50, snare: false, snare_sens: 50, highs: false, highs_sens: 50 },
   muncher: { kick: true, kick_sens: 50, snare: false, snare_sens: 50, highs: false, highs_sens: 50, rest: '#9678ff', dots: '#af783e', muncher: '#ffef00', ghosts: 3 },
+  campfire: { rest: '#9678ff', height: 1 },
   breathe: { low: 0.35 },
   backspace: { color: '#ff210a', strength: 1 },
   escape: { color: '#ff0f0f', strength: 1 },
@@ -144,6 +181,9 @@ const VALUES: Record<string, Record<string, OptionValue>> = {
   camera: { color: '#fff8e6', strength: 1 },
 };
 const EGGS = [
+  ['glow', 'Key glow', 'Every key you press lights up. Never saved, and never shown on this page.', true],
+  ['status', 'Status keys', 'Caps Lock and Num Lock light while on. The mute key lights while an app uses the mic.', true],
+  ['typing', 'Typing heat', 'The board warms up as you type faster. It only counts keys.', true],
   ['backspace', 'Backspace heat', 'Every Backspace. A small fire that grows the more you delete.', true],
   ['escape', 'Escape ring', 'Every Escape. One red ring from the Escape key.', true],
   ['blast', 'Delete blast', 'Press Ctrl+Delete. A shock wave bursts from the Delete key.', true],
@@ -151,7 +191,7 @@ const EGGS = [
   ['code', 'Secret code', 'Press up, up, down, down, left, right, left, right, B, A. The arcade chase runs once.', true, 'plays Arcade chase once'],
   ['surprise', 'Surprise', 'The blast, flash or arcade plays by itself, every 15 to 40 minutes.', false, 'every 15 to 40 minutes'],
 ];
-const EGGS_NOTE = 'Backspace heat and Escape ring work over every look. The others play over the still looks only.';
+const EGGS_NOTE = 'The first five work over every look. The others play over the still looks only.';
 
 /** A still picture: rings on the resting color with music, falling pixels without. */
 function frame(playing: boolean): [number, number, number][] {
@@ -168,18 +208,21 @@ export function registerKeyboardMocks(): void {
   let on = kb === 'on';
   const old = knob('kbhits') === 'none';
   const state = { look: knob('kblook') ?? 'rain', palette: 'synthwave', music: knob('kbmusic') ?? 'rings', speed: 1.5, tone: 50, bright: 1, depth: 1, eggs_on: true, paused: kb === 'paused', problem: '' };
-  let more: Pick<KeyboardState, 'eggs' | 'options'> = { eggs: { backspace: true, escape: true, blast: true, camera: true, code: true, surprise: false }, options: VALUES };
+  const names = ['Work', 'Gaming', 'Night', 'Movie', 'Reading late', 'Streaming', 'Party', 'Focus', 'Morning', 'Calls', 'Music', 'Weekend'];
+  let scenes: KeyboardState['scenes'] = names.slice(0, Number(knob('kbscenes') ?? 4)).map((n, i) => [`s${i}`, n, i === 1]);
+  let more: Pick<KeyboardState, 'eggs' | 'options'> = { eggs: { glow: true, status: true, typing: true, backspace: true, escape: true, blast: true, camera: true, code: true, surprise: false }, options: VALUES };
   const three = (snare: boolean): Hit[] => [['kick', 'Kick', true, 50], ['snare', 'Snare', snare, 70], ['highs', 'Highs', false, 30]];
   let hits: Record<string, readonly Hit[]> = { rings: three(true), bars: [['sens', 'Sensitivity', null, 50]], flood: three(false), muncher: three(false) };
   mocks.set('wall2_keyboard_status', () => ({
     setUp: kb !== null,
     on,
-    state: kb === null || kb === 'down' ? null : { ...state, playing: on, frame: frame(on), ...(old ? { bright: undefined, depth: undefined } : { ...more, hits, hearing: on ? { kick: 0.64, snare: 0.38, highs: 0.22, sens: 0.7 } : {} }) },
+    state: kb === null || kb === 'down' ? null : { ...state, playing: on, frame: frame(on), ...(old ? { bright: undefined, depth: undefined } : { ...more, hits, scenes, themes: [], battery: { percent: 84, at: 1798571977 }, hearing: on ? { kick: 0.64, snare: 0.38, highs: 0.22, sens: 0.7 } : {} }) },
   }));
   mocks.set('wall2_keyboard_about', () => (kb === null ? Promise.reject('not-set-up') : { keys: KEYS, routines: ROUTINES, music: MUSIC, ...(old ? {} : { palettes: PALETTES, options: OPTIONS, eggs: EGGS, eggs_note: EGGS_NOTE }) }));
   mocks.set('wall2_keyboard_set', (args) => {
     const change = args?.change as KeyboardChange;
-    if (change.opt || change.eggs) {
+    if (change.scene) scenes = scenes?.map(([id, n]) => [id, n, id === change.scene]);
+    else if (change.opt || change.eggs) {
       const next = withChange({ ...state, ...more, playing: on, frame: [], hits }, change);
       hits = next.hits ?? hits;
       more = { eggs: next.eggs, options: next.options };

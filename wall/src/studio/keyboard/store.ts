@@ -40,6 +40,8 @@ let changedAt = -Infinity;
 let queued = new Map<string, KeyboardChange>();
 let sending = false;
 let reading = false;
+/** The own themes the about answer was read with; null when it must be read again. */
+let aboutFor: string | null | undefined = null;
 
 /** One change at a time, the newest value of each: a dragged slider never piles up. */
 async function sendChanges(): Promise<void> {
@@ -89,7 +91,13 @@ export const useKeyboard = create<KeyboardStore>((set, get) => ({
       const held = from - changedAt < HOLD_MS || sending;
       const state = held && had?.state && status.state ? { ...had.state, frame: status.state.frame, playing: status.state.playing, problem: status.state.problem, hearing: status.state.hearing } : status.state;
       set({ status: { setUp: status.setUp, on: busy && had ? had.on : status.on, state } });
-      if (status.state && about === null) set({ about: await keyboardAbout() });
+      const themes = JSON.stringify(status.state?.themes);
+      // Read again when the light program comes back, or its own themes change: what it offers may be new.
+      if (!status.state) aboutFor = null;
+      else if (about === null || aboutFor !== themes) {
+        set({ about: await keyboardAbout() });
+        aboutFor = themes;
+      }
     } catch {
       /* the next read tries again */
     } finally {
@@ -174,5 +182,6 @@ function readOn(): () => void {
 export function resetKeyboard(): void {
   changedAt = -Infinity;
   queued = new Map();
+  aboutFor = null;
   useKeyboard.setState({ status: null, about: null, open: false, page: false, busy: false, failure: null, withSync: loadKeyboardWithSync() });
 }

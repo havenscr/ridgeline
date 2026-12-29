@@ -40,6 +40,7 @@ beforeEach(() => {
     palettes: [['synthwave', 'Synthwave', [[129, 215, 255], [182, 225, 255]]], ['lava', 'Lava', [[30, 235, 255], [4, 245, 230]]]],
     options: {
       rain: [['rest', 'Resting color', 'color', 5], ['trail', 'Trail length', 'range', 4, 0, 6, 0.5]],
+      blast: [['color', 'Color', 'color', [233, 210, 255]], ['strength', 'Strength', 'range', 1, 0.1, 1, 0.05]],
       rings: [['kick', 'Kick', 'switch', true], ['kick_sens', 'Kick sensitivity', 'range', 50, 0, 100, 1], ['width', 'Ring width', 'range', 1.7, 0.8, 4, 0.1]],
     },
     eggs: [['blast', 'Delete blast', 'Bursts.', true], ['code', 'Secret code', 'Up, up, down, down.', true, 'plays once']],
@@ -106,19 +107,72 @@ it('the Music tab has the hits and the effect\'s own settings, each once', async
   expect(sent).toEqual([{ opt: ['rings', 'width', 2] }]);
 });
 
-it('each key effect has its switch, color and strength; one without settings says what it does', async () => {
+it('Key effects switches each effect in the list, and shows the settings of the one clicked', async () => {
   await openPage();
   tab('Key effects');
-  expect(screen.getByText('plays once')).toBeTruthy();
   expect(screen.getByText('A note.')).toBeTruthy();
   const blast = () => screen.getByRole('switch', { name: 'Delete blast' });
   fireEvent.click(blast());
   fireEvent.click(screen.getByRole('switch', { name: 'Secret code' }));
   expect(blast().getAttribute('aria-checked')).toBe('false');
-  fireEvent.change(screen.getByLabelText('Delete blast color'), { target: { value: '#00ff00' } });
-  fireEvent.change(screen.getByLabelText('Delete blast strength'), { target: { value: '0.5' } });
+  const more = within(screen.getByRole('region', { name: 'Delete blast' }));
+  fireEvent.change(more.getByLabelText('Color'), { target: { value: '#00ff00' } });
+  fireEvent.change(more.getByLabelText('Strength'), { target: { value: '0.5' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Secret code settings' }));
+  expect(screen.queryByRole('region', { name: 'Delete blast' })).toBeNull();
+  expect(screen.getByText('Up, up, down, down.')).toBeTruthy();
   await flush();
   expect(sent).toEqual([{ eggs: { blast: false } }, { eggs: { code: false } }, { opt: ['blast', 'color', '#00ff00'] }, { opt: ['blast', 'strength', 0.5] }]);
+});
+
+it('a click on a scene beside the picture puts it on the keyboard', async () => {
+  program.scenes = [['3fa94c01', 'Work', true], ['77b0', 'Night', false]];
+  await openPage();
+  fireEvent.click(screen.getByRole('button', { name: 'Night' }));
+  await flush();
+  expect(sent).toEqual([{ scene: '77b0' }]);
+  expect(screen.getByRole('button', { name: 'Night' }).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('button', { name: 'Work' }).getAttribute('aria-pressed')).toBe('false');
+});
+
+it('with no scene saved yet it says where they come from, and an older light program shows neither scenes nor battery', async () => {
+  program.scenes = [];
+  await openPage();
+  expect(screen.getByText(/save on the light page/)).toBeTruthy();
+  delete program.scenes;
+  await flush(CARD_POLL_MS * 2);
+  expect(screen.queryByText(/save on the light page/)).toBeNull();
+  expect(screen.queryByRole('img', { name: /battery/ })).toBeNull();
+});
+
+it('the battery level is on the title line, amber when low', async () => {
+  program.battery = { percent: 84, at: 1798571977 };
+  await openPage();
+  expect(screen.getByRole('img', { name: 'Keyboard battery 84%' }).className).not.toContain('low');
+  program.battery = { percent: 9, at: 1798571977 };
+  await flush(CARD_POLL_MS * 2);
+  expect(screen.getByRole('img', { name: 'Keyboard battery 9%' }).className).toContain('low');
+});
+
+it('a theme made on the light page appears without a restart, and nothing is read twice for nothing', async () => {
+  let asked = 0;
+  mocks.set('wall2_keyboard_about', () => ((asked += 1), { ...about }));
+  program.themes = [];
+  await openPage();
+  await flush(CARD_POLL_MS * 5);
+  expect(asked).toBe(1);
+  about.palettes = [...(about.palettes as unknown[]), ['own3fa94c01', 'Dusk', [[1, 2, 3], [4, 5, 6]]]];
+  program.themes = [['own3fa94c01', 'Dusk', ['#112233']]];
+  await flush(CARD_POLL_MS * 3);
+  expect(asked).toBe(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Dusk' }));
+  await flush();
+  expect(sent).toEqual([{ palette: 'own3fa94c01' }]);
+  up = false;
+  await flush(CARD_POLL_MS * 3);
+  up = true;
+  await flush(CARD_POLL_MS * 3);
+  expect(asked).toBe(3);
 });
 
 it('Whole board sets brightness and color depth, and Pause for Launcher lets go of the keyboard', async () => {

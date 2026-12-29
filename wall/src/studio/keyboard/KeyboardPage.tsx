@@ -1,9 +1,9 @@
-import { IconAlertTriangle, IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
+import { IconAlertTriangle, IconBattery, IconBattery1, IconBattery2, IconBattery3, IconBattery4, IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useRailStatus } from '../../tools/store';
 import { tip } from '../../ui/HoverTip';
 import { Hits, KeyboardSwitch, Looks, Picture, Slide, WithSync } from './KeyboardChip';
-import { SPEED_MAX, SPEED_MIN, css, ownOptions, trouble, type Choice, type KeyboardAbout, type KeyboardState, type Option, type OptionValue } from './model';
+import { SPEED_MAX, SPEED_MIN, css, ownOptions, trouble, type Choice, type KeyboardAbout, type KeyboardState, type Option, type OptionValue, type Scene } from './model';
 import { useKeyboard } from './store';
 
 const TABS = [
@@ -55,7 +55,7 @@ function Options({ of, list, values }: { of: string; list: readonly Option[]; va
         const v = values[key];
         if (kind === 'switch' && typeof v === 'boolean') return <KeyboardSwitch key={key} id={`kb-${of}-${key}`} label={label} on={v} note={label} onClick={() => set(key, !v)} />;
         if (kind !== 'range' || typeof v !== 'number') return null;
-        return <Slide key={key} id={`kb-${of}-${key}`} label={label} min={min} max={max} step={step} usual={typeof usual === 'number' ? usual : min} value={v} words={String(Number(v.toFixed(2)))} note={label} onChange={(n) => set(key, n)} />;
+        return <Slide key={key} id={`kb-${of}-${key}`} label={label} min={min} max={max} step={step} usual={typeof usual === 'number' ? usual : min} value={v} words={max === 1 ? percent(v) : String(Number(v.toFixed(2)))} note={label} onChange={(n) => set(key, n)} />;
       })}
     </>
   );
@@ -109,36 +109,64 @@ function MusicTab({ s, about, on }: { s: KeyboardState; about: KeyboardAbout; on
   );
 }
 
+/** The effects on the left, each with its switch. The one clicked shows all its settings on the right. */
 function KeysTab({ s, about }: { s: KeyboardState; about: KeyboardAbout }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const eggs = s.eggs ? (about.eggs ?? []) : [];
+  const shown = eggs.find(([id]) => id === open) ?? eggs[0];
   return (
     <Part title="Key effects" aside={<KeyboardSwitch id="kb-page-keys" label="All" on={s.eggs_on} note="Turns every key effect on or off." onClick={() => change({ eggs_on: !s.eggs_on })} />}>
-      {s.eggs &&
-        about.eggs?.map(([id, name, line, , short]) => {
-          const on = s.eggs?.[id] === true;
-          const mine = s.options?.[id];
-          const color = mine?.color;
-          const strength = mine?.strength;
-          return (
-            <div key={id} className={`kb-egg${on && s.eggs_on ? '' : ' off'}`} data-egg={id}>
-              <button type="button" role="switch" aria-checked={on} aria-label={name} className={`ln-switch${on ? ' on' : ''}`} onClick={() => change({ eggs: { [id]: !on } })} {...tip(line)}>
-                <i aria-hidden="true" />
-              </button>
-              <span className="ls-label">{name}</span>
-              {typeof color === 'string' && typeof strength === 'number' ? (
-                <>
-                  <Swatch label={`${name} color`} value={color} onPick={(v) => change({ opt: [id, 'color', v] })} />
-                  <Slide id={`kb-${id}-strength`} label={`${name} strength`} min={0.1} max={1} step={0.05} usual={1} value={strength} words={percent(strength)} note="How strong the effect is." onChange={(v) => change({ opt: [id, 'strength', v] })} />
-                </>
-              ) : (
-                <span className="kb-eggline" {...tip(line)}>
-                  {short ?? line}
-                </span>
-              )}
-            </div>
-          );
-        })}
-      {about.eggs_note && <p className="kb-note">{about.eggs_note}</p>}
+      {shown && (
+        <div className="kb-eggs">
+          <div>
+            {eggs.map(([id, name, line]) => {
+              const on = s.eggs?.[id] === true;
+              return (
+                <div key={id} className={`kb-egg${on && s.eggs_on ? '' : ' off'}${id === shown[0] ? ' picked' : ''}`} data-egg={id}>
+                  <button type="button" role="switch" aria-checked={on} aria-label={name} className={`ln-switch${on ? ' on' : ''}`} onClick={() => change({ eggs: { [id]: !on } })} {...tip(line)}>
+                    <i aria-hidden="true" />
+                  </button>
+                  <button type="button" className="kb-eggname" aria-label={`${name} settings`} aria-pressed={id === shown[0]} onClick={() => setOpen(id)}>
+                    {name}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <section className="kb-eggmore" aria-label={shown[1]}>
+            <b>{shown[1]}</b>
+            <p>{shown[2]}</p>
+            <Options of={shown[0]} list={ownOptions(about, s, shown[0])} values={s.options?.[shown[0]]} />
+            {about.eggs_note && <p className="kb-note">{about.eggs_note}</p>}
+          </section>
+        </div>
+      )}
     </Part>
+  );
+}
+
+/** Saved scenes, beside the picture. They are made on the light program's own page. */
+function Scenes({ scenes }: { scenes: readonly Scene[] }) {
+  if (scenes.length === 0) return <p className="kb-noscene">Scenes you save on the light page show up here.</p>;
+  return (
+    <div className="kb-scenes" role="group" aria-label="Scenes">
+      {scenes.map(([id, name, on]) => (
+        <button key={id} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => change({ scene: id })} {...tip(`Puts the scene ${name} on the keyboard`)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Battery({ percent: left, at }: { percent: number; at: number }) {
+  const Icon = left > 85 ? IconBattery4 : left > 60 ? IconBattery3 : left > 35 ? IconBattery2 : left > 15 ? IconBattery1 : IconBattery;
+  const read = () => new Date(at * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  return (
+    <span className={`kb-battery${left > 15 ? '' : ' low'}`} role="img" aria-label={`Keyboard battery ${left}%`} {...tip(() => `Keyboard battery. The keyboard last told it ${read()}; it does that only while you type.`)}>
+      <Icon size={22} stroke={2} aria-hidden="true" />
+      {left}%
+    </span>
   );
 }
 
@@ -179,7 +207,15 @@ export function KeyboardPage({ shown }: { shown: boolean }) {
           <span>{wrong}</span>
         </p>
       )}
-      <Picture />
+      {s?.battery && <Battery {...s.battery} />}
+      {s?.scenes ? (
+        <div className="kb-top">
+          <Picture />
+          <Scenes scenes={s.scenes} />
+        </div>
+      ) : (
+        <Picture />
+      )}
       {s && about && (
         <>
           <div className="kb-tabs" role="tablist" aria-label="Keyboard settings">

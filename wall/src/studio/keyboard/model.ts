@@ -32,7 +32,14 @@ export interface KeyboardState {
   hits?: Readonly<Record<string, readonly Hit[]>>;
   /** How strong each hit is in the sound now, 0 to 1. Empty without music. */
   hearing?: Readonly<Record<string, number>>;
+  /** Saved scenes: an id, its name and whether the keyboard shows it now. */
+  scenes?: readonly Scene[];
+  /** The themes made by hand. They are in `palettes` of the about answer too, so a change here means that answer is old. */
+  themes?: readonly unknown[];
+  /** The last level the keyboard told, and when, in seconds. Null before the first one. */
+  battery?: { percent: number; at: number } | null;
 }
+export type Scene = readonly [string, string, boolean];
 
 export interface KeyboardStatus {
   /** An address is set; false hides the chip. */
@@ -69,11 +76,14 @@ export type KeyboardChange = Partial<Pick<KeyboardState, 'look' | 'palette' | 'm
   opt?: readonly [string, string, OptionValue];
   /** One key effect, on or off. */
   eggs?: Readonly<Record<string, boolean>>;
+  /** Puts a saved scene on the keyboard. */
+  scene?: string;
 };
 
 /** The state with one change in it, as the program will report it. */
-export function withChange(s: KeyboardState, { opt, eggs, ...plain }: KeyboardChange): KeyboardState {
+export function withChange(s: KeyboardState, { opt, eggs, scene, ...plain }: KeyboardChange): KeyboardState {
   const next: KeyboardState = { ...s, ...plain, ...(eggs && { eggs: { ...s.eggs, ...eggs } }) };
+  if (scene) next.scenes = s.scenes?.map(([id, name]) => [id, name, id === scene]);
   if (!opt) return next;
   const [effect, setting, to] = opt;
   if (s.options?.[effect]) next.options = { ...s.options, [effect]: { ...s.options[effect], [setting]: to } };
@@ -114,6 +124,13 @@ const SWATCHES: Record<string, string> = {
   arcade: 'linear-gradient(135deg, #ffe14a, #ff7a2a)',
   rain: 'linear-gradient(135deg, #2a1bff, #ff3d9a)',
   ripple: 'linear-gradient(135deg, #19e3ff, #2a1bff)',
+  campfire: 'linear-gradient(0deg, #ffb02a, #ff3d1a, #5b2a7a)',
+  waves: 'linear-gradient(135deg, #1b4bff, #19e3ff, #eafcff)',
+  wheel: 'conic-gradient(#19e3ff, #8a3dff, #ff3dc8, #19e3ff)',
+  lamp: 'radial-gradient(circle at 40% 60%, #ff3dc8 35%, #5a35c8 75%)',
+  storm: 'linear-gradient(100deg, #2a2f6a 42%, #f4fbff 48%, #2a2f6a 56%)',
+  zones: 'linear-gradient(90deg, #19e3ff 33%, #8a3dff 33% 66%, #ff7a2a 66%)',
+  games: 'radial-gradient(circle, #ff3dc8 30%, #19e3ff 32% 55%, #5a35c8 57%)',
   breathe: 'linear-gradient(135deg, #8a4dff, #19e3ff, #ffb02a)',
   a: 'linear-gradient(135deg, #8a4dff, #19e3ff, #ffb02a)',
   b: 'linear-gradient(135deg, #fff1dc, #ff7ac0)',
