@@ -143,9 +143,13 @@ function Scenes({ scenes }: { scenes: readonly Scene[] }) {
   );
 }
 
-function Battery({ percent: left, at, cable }: { percent: number; at: number; cable?: boolean }) {
+/** Whole hours, and halves under ten. */
+const roughHours = (h: number): number => (h < 10 ? Math.max(0.5, Math.round(h * 2) / 2) : Math.round(h));
+
+function Battery({ percent: left, at, left: hours, cable }: { percent: number; at: number; left?: number | null; cable?: boolean }) {
   const Icon = left > 85 ? IconBattery4 : left > 60 ? IconBattery3 : left > 35 ? IconBattery2 : left > 15 ? IconBattery1 : IconBattery;
   const read = () => new Date(at * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const use = typeof hours === 'number' ? roughHours(hours) : null;
   if (cable)
     return (
       <span className="kb-battery" role="img" aria-label="Keyboard on the cable" {...tip(() => `The keyboard is on the cable, where it does not tell its battery level. The last one was ${left}%, ${read()}.`)}>
@@ -154,9 +158,11 @@ function Battery({ percent: left, at, cable }: { percent: number; at: number; ca
       </span>
     );
   return (
-    <span className={`kb-battery${left > 15 ? '' : ' low'}`} role="img" aria-label={`Keyboard battery ${left}%`} {...tip(() => `Keyboard battery. The keyboard last told it ${read()}; it does that only while you type.`)}>
+    <span className={`kb-battery${left > 15 ? '' : ' low'}`} role="img" aria-label={`Keyboard battery ${left}%${use === null ? '' : `, about ${use} hours of use left`}`}
+      {...tip(() => `${use === null ? 'Hours left show once the light program has seen enough use.' : `About ${use} hours of use left. Only time you use the keyboard counts.`} Last read ${read()}.`)}
+    >
       <Icon size={22} stroke={2} aria-hidden="true" />
-      {left}%
+      {left}%{use === null ? '' : `, ${use} h left`}
     </span>
   );
 }

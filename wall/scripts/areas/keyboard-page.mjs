@@ -26,10 +26,10 @@ export default {
   name: 'keyboard-page',
   gallery: {
     states: [
-      G('Look', '&kblook=rain', ['Pixel rain', 'Synthwave', 'Amount of rain', 'Speed', 'Pause for Launcher']),
+      G('Look', '&kblook=rain', ['Pixel rain', 'Amount of rain', 'Speed', 'Pause for Launcher']),
       G('Music', '&kbmusic=muncher', ['Follow the beat', 'Snare', 'Ghosts'], 'music'),
-      G('Key effects', '', ['Backspace heat', 'Secret code', 'plays Arcade chase once'], 'keys'),
-      G('Whole board', '', ['Brightness', 'Light or dark', 'Color depth'], 'board'),
+      G('Key effects', '', ['Backspace heat', 'Secret code'], 'keys'),
+      G('Colors', '', ['Synthwave', 'Brightness', 'Light or dark', 'Color depth'], 'colors'),
       G('a light program from before the page', '&kbhits=none', ['Pixel rain', 'Speed', '!Synthwave']),
       { ...G('the light program is not running', '', ['The keyboard light program is not running.']), query: Q('').replace('kb=on', 'kb=down').slice(1) },
     ],
@@ -40,7 +40,7 @@ export default {
       v('Look with three colors', '&kblook=arcade'),
       v('Music with the most settings', '&kbmusic=muncher', 'music'),
       v('Key effects', '', 'keys'),
-      v('Whole board', '', 'board'),
+      v('Colors', '', 'colors'),
     ],
     measurements: { keyboardPage: measureKeyboardPage },
     rules: {

@@ -36,8 +36,8 @@ export interface KeyboardState {
   scenes?: readonly Scene[];
   /** The themes made by hand. They are in `palettes` of the about answer too, so a change here means that answer is old. */
   themes?: readonly unknown[];
-  /** The last level the keyboard told, and when, in seconds. Null before the first one. */
-  battery?: { percent: number; at: number } | null;
+  /** The last level the keyboard told, and when, in seconds. Null before the first one. `left`: hours of use left, null until the light program can tell. */
+  battery?: { percent: number; at: number; left?: number | null } | null;
   /** On the cable, where the keyboard does not tell its level, so `battery` is an old number. */
   cable?: boolean;
 }

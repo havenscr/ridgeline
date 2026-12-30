@@ -221,7 +221,7 @@ export function registerKeyboardMocks(): void {
   mocks.set('wall2_keyboard_status', () => ({
     setUp: kb !== null,
     on,
-    state: kb === null || kb === 'down' ? null : { ...state, playing: on, frame: frame(on), ...(old ? { bright: undefined, depth: undefined } : { ...more, hits, scenes, themes: [], battery: { percent: 84, at: 1798571977 }, hearing: on ? { kick: 0.64, snare: 0.38, highs: 0.22, sens: 0.7 } : {} }) },
+    state: kb === null || kb === 'down' ? null : { ...state, playing: on, frame: frame(on), ...(old ? { bright: undefined, depth: undefined } : { ...more, hits, scenes, themes: [], battery: { percent: 84, at: 1798571977, left: 41.3 }, hearing: on ? { kick: 0.64, snare: 0.38, highs: 0.22, sens: 0.7 } : {} }) },
   }));
   mocks.set('wall2_keyboard_about', () => (kb === null ? Promise.reject('not-set-up') : { keys: KEYS, routines: ROUTINES, music: MUSIC, ...(old ? {} : { palettes: PALETTES, options: OPTIONS, eggs: EGGS, eggs_note: EGGS_NOTE }) }));
   mocks.set('wall2_keyboard_set', (args) => {

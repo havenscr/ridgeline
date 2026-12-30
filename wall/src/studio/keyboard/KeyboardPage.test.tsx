@@ -153,6 +153,15 @@ it('the battery level is on the title line, amber when low', async () => {
   expect(screen.getByRole('img', { name: 'Keyboard battery 9%' }).className).toContain('low');
 });
 
+it('the hours of use left show once the light program can tell', async () => {
+  program.battery = { percent: 80, at: 1798571977, left: 63.7 };
+  await openPage();
+  expect(screen.getByRole('img', { name: 'Keyboard battery 80%, about 64 hours of use left' }).textContent).toBe('80%, 64 h left');
+  program.battery = { percent: 9, at: 1798571977, left: 6.3 };
+  await flush(CARD_POLL_MS * 2);
+  expect(screen.getByRole('img', { name: 'Keyboard battery 9%, about 6.5 hours of use left' })).toBeTruthy();
+});
+
 it('on the cable it says so, and shows no old battery number', async () => {
   program.battery = { percent: 9, at: 1798571977 };
   program.cable = true;
@@ -247,6 +256,23 @@ it('the chip and the drawer share one reader, and it lives until the last one is
   chip();
   await flush(IDLE_POLL_MS * 2);
   expect(reads).toBe(2);
+});
+
+it('a change of pace while a read is under way does not start a second loop', async () => {
+  mocks.set('wall2_keyboard_status', () => {
+    reads += 1;
+    return new Promise((done) => setTimeout(() => done({ setUp: true, on: false, state: { ...program } }), 700));
+  });
+  const stop = attachKeyboard();
+  await flush(10);
+  for (let i = 0; i < 6; i++) {
+    act(() => useKeyboard.setState({ page: i % 2 === 0 }));
+    await flush(CARD_POLL_MS + 50);
+  }
+  act(() => useKeyboard.setState({ page: false }));
+  await flush(5000);
+  expect(vi.getTimerCount()).toBe(1);
+  stop();
 });
 
 it('All settings on the Unwind card closes it and opens the page', async () => {

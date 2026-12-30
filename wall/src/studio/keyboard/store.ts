@@ -161,6 +161,7 @@ function readOn(): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let gone = false;
   const next = (): void => {
+    clearTimeout(timer); // a read that was under way when the pace changed must not start a second loop
     const { open, page, status } = useKeyboard.getState();
     if (gone || status?.setUp === false) return;
     timer = setTimeout(run, open || page ? CARD_POLL_MS : status?.on ? ON_POLL_MS : IDLE_POLL_MS);
@@ -168,9 +169,7 @@ function readOn(): () => void {
   const run = (): void => void useKeyboard.getState().poll().then(next);
   run();
   const off = useKeyboard.subscribe((s, prev) => {
-    if (s.open === prev.open && s.page === prev.page) return;
-    clearTimeout(timer);
-    next();
+    if (s.open !== prev.open || s.page !== prev.page) next();
   });
   return () => {
     gone = true;
