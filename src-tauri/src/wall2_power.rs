@@ -15,7 +15,8 @@
      delivered even when the window is not focused). If the display comes back
      on and the only input in the following second was small mouse movement
      (a phantom nudge), it sends off again. Any key, click, touch or larger
-     movement leaves the mode. At most 20 re-offs an hour.
+     movement leaves the mode. At most 20 re-offs an hour. The Windows screensaver
+     is held back while the mode runs (`screen_saver`), or it would light them again.
 
   This module never takes a wake lock (rule R1): no SetThreadExecutionState,
   no PowerSetRequest. The decision logic is pure and unit tested; the Windows
@@ -759,11 +760,14 @@ mod sys {
         let now_ms = || epoch.elapsed().as_millis() as u64;
         let mut machine = Machine::new();
         let mut pending: Vec<Event> = Vec::new();
+        // The mode is over but Windows would not switch the screensaver back on yet, as while the PC is locked.
+        let mut saver_held = false;
         loop {
             let ev = match pending.pop() {
                 Some(ev) => ev,
                 None => {
                     let wait = machine.wait_ms(now_ms()).map(Duration::from_millis).unwrap_or(Duration::from_secs(3600));
+                    let wait = if saver_held { wait.min(Duration::from_secs(5)) } else { wait };
                     match rx.recv_timeout(wait) {
                         Ok(ev) => ev,
                         Err(RecvTimeoutError::Timeout) => Event::Tick,
@@ -782,11 +786,15 @@ mod sys {
                     Action::ClearInput => clear_input(),
                     Action::ResetMovement => reset_movement(),
                     Action::Emit { active, reason } => {
+                        if active {
+                            crate::screen_saver::hold();
+                        }
                         ACTIVE.store(active, Ordering::SeqCst);
                         let _ = app.emit("monitors-off-mode", ModeState { active, reason });
                     }
                 }
             }
+            saver_held = !mode_active() && crate::screen_saver::release();
             // Arm succeeded and the delay may already be due (no wait in the channel).
             if machine.wait_ms(now_ms()) == Some(0) && pending.is_empty() {
                 pending.push(Event::Tick);
@@ -815,6 +823,7 @@ mod sys {
     pub fn shutdown() {
         send(Event::Shutdown);
         disarm_watcher();
+        crate::screen_saver::release();
     }
 }
 
