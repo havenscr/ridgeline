@@ -82,13 +82,9 @@ function MusicTab({ s, about, on }: { s: KeyboardState; about: KeyboardAbout; on
       <Part title="With music" aside={<KeyboardSwitch id="kb-page-music" label="Follow the beat" on={on} note="Plays the music on the keyboard. The same switch as on the Keyboard chip on Unwind." onClick={() => void useKeyboard.getState().toggle()} />}>
         <Looks label="Look with music" list={about.music} picked={s.music} onPick={(music) => change({ music })} />
       </Part>
-      {hits && (
-        <Part title={`${name} reacts to`}>
-          <Hits effect={s.music} name={name} hits={hits} />
-        </Part>
-      )}
-      {own.length > 0 && (
-        <Part title={name}>
+      {(hits || own.length > 0) && (
+        <Part title={hits ? `${name} reacts to` : name}>
+          {hits && <Hits effect={s.music} name={name} hits={hits} />}
           <Options of={s.music} list={own} values={s.options?.[s.music]} />
         </Part>
       )}
@@ -125,10 +121,10 @@ function KeysTab({ s, about }: { s: KeyboardState; about: KeyboardAbout }) {
             <b>{shown[1]}</b>
             <p>{shown[2]}</p>
             <Options of={shown[0]} list={ownOptions(about, s, shown[0])} values={s.options?.[shown[0]]} />
-            {about.eggs_note && <p className="kb-note">{about.eggs_note}</p>}
           </section>
         </div>
       )}
+      {shown && about.eggs_note && <p className="kb-note">{about.eggs_note}</p>}
     </Part>
   );
 }

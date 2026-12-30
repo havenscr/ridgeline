@@ -191,7 +191,7 @@ const EGGS = [
   ['code', 'Secret code', 'Press up, up, down, down, left, right, left, right, B, A. The arcade chase runs once.', true, 'plays Arcade chase once'],
   ['surprise', 'Surprise', 'The blast, flash or arcade plays by itself, every 15 to 40 minutes.', false, 'every 15 to 40 minutes'],
 ];
-const EGGS_NOTE = 'The first five work over every look. The others play over the still looks only.';
+const EGGS_NOTE = 'The first five work over every look, the rest over still looks.';
 
 /** A still picture: rings on the resting color with music, falling pixels without. */
 function frame(playing: boolean): [number, number, number][] {
