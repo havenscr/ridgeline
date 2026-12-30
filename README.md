@@ -48,6 +48,12 @@ Ridgeline is a Windows app for the wide, low screen that sits under your main mo
 </td></tr></table>
 <br clear="all">
 
+<table align="left"><tr><td>
+<img src="docs/readme/keyboard.webp" width="380" alt="The Keyboard page in Tools: waves, then a campfire, then fireworks to the music play on a small picture of the keyboard"><br>
+<b>Keyboard, in Tools.</b> Looks, colors and<br>music effects for the lights in your keyboard.
+</td></tr></table>
+<br clear="all">
+
 Every picture on this page shows made-up sample data.
 
 ## What works, and when
@@ -62,6 +68,7 @@ Nothing has to be connected. Home, Meet and Tasks stay hidden until you connect 
 | A YouTube or Twitch link that you paste, on the drive-in screen | Key lights: Elgato, by their address |
 | Processor, graphics and memory use | Room moods, speakers and room lights: your own home service |
 | Recent files, and screenshots if you use [ShareX](https://getsharex.com) | Tasks, coding agents and meeting briefs: your own services |
+| Screens off, with one key | Keyboard lights: [your own light program](docs/DEVELOPING.md#keyboard-lights) on the same PC |
 
 - **Calendar, Spotify and YouTube** need a client ID that you register once with Microsoft, Spotify or Google. Google also gives you a client secret. YouTube is set up inside the app (**Tools**, **Accounts**). Calendar and Spotify each use a small settings file, [`meet.json`](docs/DEVELOPING.md#calendar-meetjson) and [`spotify.json`](docs/DEVELOPING.md#spotify-spotifyjson).
 - **What each sign-in may do** is listed in [PRIVACY.md](PRIVACY.md). Read it before you sign in.

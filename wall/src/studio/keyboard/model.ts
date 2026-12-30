@@ -3,6 +3,9 @@
 /** One key's color as the program sends it: hue 0 to 256, saturation and brightness 0 to 255. */
 export type Hsv = readonly [number, number, number];
 
+/** One part of the sound an effect may react to: its id, its name, whether it is on (null: it has no switch) and its sensitivity, 0 to 100. */
+export type Hit = readonly [string, string, boolean | null, number];
+
 export interface KeyboardState {
   look: string;
   palette: string;
@@ -10,7 +13,14 @@ export interface KeyboardState {
   speed: number;
   /** Light or dark, 0 to 100. 50 is as made. */
   tone: number;
+  /** Brightness of the whole keyboard and how pure its colors are, 0 to 1. A light program from before the Tools page sends neither. */
+  bright?: number;
+  depth?: number;
   eggs_on: boolean;
+  /** Each key effect, on or off. */
+  eggs?: Readonly<Record<string, boolean>>;
+  /** The value of each setting, by the look, music effect or key effect it belongs to. */
+  options?: Readonly<Record<string, Readonly<Record<string, OptionValue>>>>;
   /** The keyboard shows a music effect now. */
   playing: boolean;
   /** Paused by hand so another program can use the keyboard. */
@@ -18,7 +28,20 @@ export interface KeyboardState {
   /** Why the keyboard shows nothing, in the program's own words, or empty. */
   problem: string;
   frame: readonly Hsv[];
+  /** The hits of each music effect. A light program from before them sends none. */
+  hits?: Readonly<Record<string, readonly Hit[]>>;
+  /** How strong each hit is in the sound now, 0 to 1. Empty without music. */
+  hearing?: Readonly<Record<string, number>>;
+  /** Saved scenes: an id, its name and whether the keyboard shows it now. */
+  scenes?: readonly Scene[];
+  /** The themes made by hand. They are in `palettes` of the about answer too, so a change here means that answer is old. */
+  themes?: readonly unknown[];
+  /** The last level the keyboard told, and when, in seconds. Null before the first one. `left`: hours of use left, null until the light program can tell. */
+  battery?: { percent: number; at: number; left?: number | null } | null;
+  /** On the cable, where the keyboard does not tell its level, so `battery` is an old number. */
+  cable?: boolean;
 }
+export type Scene = readonly [string, string, boolean];
 
 export interface KeyboardStatus {
   /** An address is set; false hides the chip. */
@@ -31,15 +54,56 @@ export interface KeyboardStatus {
 
 /** An id, its name and one line about it. */
 export type Choice = readonly [string, string, string];
+export type OptionValue = boolean | number | string;
+/** One setting a look, a music effect or a key effect has: its id, its name, its kind, its usual value, and for a range its lowest, highest and step. */
+export type Option = readonly [string, string, 'color' | 'range' | 'switch', unknown, number?, number?, number?];
+/** A key effect: its id, its name, one line about it, whether it can be tried, and a few words for one without settings. */
+export type Egg = readonly [string, string, string, boolean, string?];
 export interface KeyboardAbout {
   /** x, y and width of each key, in key widths. */
   keys: readonly (readonly [number, number, number])[];
   routines: readonly Choice[];
   music: readonly Choice[];
+  /** An id, its name and its colors. */
+  palettes?: readonly (readonly [string, string, readonly Hsv[]])[];
+  options?: Readonly<Record<string, readonly Option[]>>;
+  eggs?: readonly Egg[];
+  /** A line shown under the key effects. */
+  eggs_note?: string;
 }
 
 /** One changed choice; the native side takes one at a time. */
-export type KeyboardChange = Partial<Pick<KeyboardState, 'look' | 'music' | 'speed' | 'tone' | 'eggs_on' | 'paused'>>;
+export type KeyboardChange = Partial<Pick<KeyboardState, 'look' | 'palette' | 'music' | 'speed' | 'tone' | 'bright' | 'depth' | 'eggs_on' | 'paused'>> & {
+  /** One setting: the look or effect, the setting (a hit has `kick`, its switch, and `kick_sens`, its sensitivity), and the value. */
+  opt?: readonly [string, string, OptionValue];
+  /** One key effect, on or off. */
+  eggs?: Readonly<Record<string, boolean>>;
+  /** Puts a saved scene on the keyboard. */
+  scene?: string;
+};
+
+/** The state with one change in it, as the program will report it. */
+export function withChange(s: KeyboardState, { opt, eggs, scene, ...plain }: KeyboardChange): KeyboardState {
+  const next: KeyboardState = { ...s, ...plain, ...(eggs && { eggs: { ...s.eggs, ...eggs } }) };
+  if (scene) next.scenes = s.scenes?.map(([id, name]) => [id, name, id === scene]);
+  if (!opt) return next;
+  const [effect, setting, to] = opt;
+  if (s.options?.[effect]) next.options = { ...s.options, [effect]: { ...s.options[effect], [setting]: to } };
+  if (!s.hits?.[effect] || typeof to === 'string') return next;
+  const hits = s.hits[effect].map((h): Hit => {
+    if (typeof to === 'boolean') return h[0] === setting ? [h[0], h[1], to, h[3]] : h;
+    return sensOf(h[0]) === setting ? [h[0], h[1], h[2], to] : h;
+  });
+  return { ...next, hits: { ...s.hits, [effect]: hits } };
+}
+/** The setting that holds a hit's sensitivity. An effect with one slider for all of the sound calls it `sens`. */
+export const sensOf = (hit: string): string => (hit === 'sens' ? 'sens' : `${hit}_sens`);
+
+/** The settings of a look or an effect that are not a hit's: those have rows of their own. */
+export function ownOptions(about: KeyboardAbout, s: KeyboardState, id: string): readonly Option[] {
+  const hits = (s.hits?.[id] ?? []).flatMap((h) => [h[0], sensOf(h[0])]);
+  return (about.options?.[id] ?? []).filter((o) => !hits.includes(o[0]));
+}
 
 export const SPEED_MIN = 0.25;
 export const SPEED_MAX = 3;
@@ -57,13 +121,30 @@ const SWATCHES: Record<string, string> = {
   bars: 'linear-gradient(0deg, #19e3ff, #ff3dc8)',
   flood: 'linear-gradient(135deg, #8a3dff, #19e3ff)',
   muncher: 'linear-gradient(135deg, #ffe14a, #ff3dc8)',
+  shapes: 'radial-gradient(circle, #5a35c8 38%, #ff3dc8 42% 60%, #5a35c8 64%)',
+  floor: 'conic-gradient(#ff3dc8 25%, #19e3ff 0 50%, #ff7a2a 0 75%, #8a3dff 0)',
+  river: 'linear-gradient(0deg, #2a1bff 25%, #19e3ff 45% 55%, #2a1bff 75%)',
+  pads: 'linear-gradient(90deg, #ff3dc8 33%, #19e3ff 33% 66%, #ff7a2a 66%)',
+  fireworks: 'radial-gradient(circle at 50% 45%, #fff6d8 12%, #ff7a2a 30%, #2a1b6a 62%)',
   sunset: 'linear-gradient(0deg, #ff7a2a, #8a3dff)',
   aurora: 'linear-gradient(135deg, #19e3ff, #8a3dff)',
   arcade: 'linear-gradient(135deg, #ffe14a, #ff7a2a)',
   rain: 'linear-gradient(135deg, #2a1bff, #ff3d9a)',
   ripple: 'linear-gradient(135deg, #19e3ff, #2a1bff)',
+  campfire: 'linear-gradient(0deg, #ffb02a, #ff3d1a, #5b2a7a)',
+  waves: 'linear-gradient(135deg, #1b4bff, #19e3ff, #eafcff)',
+  wheel: 'conic-gradient(#19e3ff, #8a3dff, #ff3dc8, #19e3ff)',
+  lamp: 'radial-gradient(circle at 40% 60%, #ff3dc8 35%, #5a35c8 75%)',
+  storm: 'linear-gradient(100deg, #2a2f6a 42%, #f4fbff 48%, #2a2f6a 56%)',
+  zones: 'linear-gradient(90deg, #19e3ff 33%, #8a3dff 33% 66%, #ff7a2a 66%)',
+  games: 'radial-gradient(circle, #ff3dc8 30%, #19e3ff 32% 55%, #5a35c8 57%)',
+  breathe: 'linear-gradient(135deg, #8a4dff, #19e3ff, #ffb02a)',
+  a: 'linear-gradient(135deg, #8a4dff, #19e3ff, #ffb02a)',
+  b: 'linear-gradient(135deg, #fff1dc, #ff7ac0)',
+  c: 'linear-gradient(135deg, #1b2bff, #19e3ff)',
+  d: 'linear-gradient(90deg, #19e3ff, #ff3dc8)',
 };
-/** The small color mark of a look; a still or unknown one is plain. */
+/** The small color mark of a look; an unknown one is plain. */
 export const lookSwatch = (id: string): string => SWATCHES[id] ?? 'linear-gradient(135deg, #b7afd6, #5b5480)';
 
 /** The fixed words of a failed start, as a sentence. */
