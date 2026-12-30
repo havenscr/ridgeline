@@ -593,7 +593,10 @@ describe('the vibe back layer', () => {
     // Next up still rides over the cards.
     expect(zOf(c, '.u-nu')).toBeGreaterThan(zOf(c, '.u-card'));
     // An open card of the Office moods row is over the Watch list and Next up.
-    const openRow = Number(c.match(/\.u-office-slot:has\(\.kb-card, \.u-custom\)\s*\{\s*z-index:\s*(\d+)/)![1]);
+    const open = c.match(/\.u-office-slot:has\(([^)]*)\)\s*\{\s*z-index:\s*(\d+)/)!;
+    // Every box that opens above the row is named, or the Watch side covers it and takes its clicks.
+    expect(open[1].split(', ').sort()).toEqual(['.kb-card', '.u-custom', '.u-pal-strip', '.u-sync-ask']);
+    const openRow = Number(open[2]);
     expect(openRow).toBeGreaterThan(zOf(c, '.u-right'));
     expect(openRow).toBeGreaterThan(zOf(c, '.u-nu'));
     // Every word and control on Listen and the frame is above the grain.
