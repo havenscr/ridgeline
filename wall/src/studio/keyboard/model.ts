@@ -38,6 +38,8 @@ export interface KeyboardState {
   themes?: readonly unknown[];
   /** The last level the keyboard told, and when, in seconds. Null before the first one. */
   battery?: { percent: number; at: number } | null;
+  /** On the cable, where the keyboard does not tell its level, so `battery` is an old number. */
+  cable?: boolean;
 }
 export type Scene = readonly [string, string, boolean];
 

@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconBattery, IconBattery1, IconBattery2, IconBattery3, IconBattery4, IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
+import { IconAlertTriangle, IconBattery, IconBattery1, IconBattery2, IconBattery3, IconBattery4, IconPlayerPause, IconPlayerPlay, IconPlug } from '@tabler/icons-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useRailStatus } from '../../tools/store';
 import { tip } from '../../ui/HoverTip';
@@ -143,9 +143,16 @@ function Scenes({ scenes }: { scenes: readonly Scene[] }) {
   );
 }
 
-function Battery({ percent: left, at }: { percent: number; at: number }) {
+function Battery({ percent: left, at, cable }: { percent: number; at: number; cable?: boolean }) {
   const Icon = left > 85 ? IconBattery4 : left > 60 ? IconBattery3 : left > 35 ? IconBattery2 : left > 15 ? IconBattery1 : IconBattery;
   const read = () => new Date(at * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  if (cable)
+    return (
+      <span className="kb-battery" role="img" aria-label="Keyboard on the cable" {...tip(() => `The keyboard is on the cable, where it does not tell its battery level. The last one was ${left}%, ${read()}.`)}>
+        <IconPlug size={22} stroke={2} aria-hidden="true" />
+        Cable
+      </span>
+    );
   return (
     <span className={`kb-battery${left > 15 ? '' : ' low'}`} role="img" aria-label={`Keyboard battery ${left}%`} {...tip(() => `Keyboard battery. The keyboard last told it ${read()}; it does that only while you type.`)}>
       <Icon size={22} stroke={2} aria-hidden="true" />
@@ -206,7 +213,7 @@ export function KeyboardPage({ shown }: { shown: boolean }) {
           <span>{wrong}</span>
         </p>
       )}
-      {s?.battery && <Battery {...s.battery} />}
+      {s?.battery && <Battery {...s.battery} cable={s.cable} />}
       {s?.scenes ? (
         <div className="kb-top">
           <Picture />

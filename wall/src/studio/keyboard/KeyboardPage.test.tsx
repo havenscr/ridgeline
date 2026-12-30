@@ -153,6 +153,17 @@ it('the battery level is on the title line, amber when low', async () => {
   expect(screen.getByRole('img', { name: 'Keyboard battery 9%' }).className).toContain('low');
 });
 
+it('on the cable it says so, and shows no old battery number', async () => {
+  program.battery = { percent: 9, at: 1798571977 };
+  program.cable = true;
+  await openPage();
+  expect(screen.getByRole('img', { name: 'Keyboard on the cable' }).className).not.toContain('low');
+  expect(screen.queryByText('9%')).toBeNull();
+  delete program.cable;
+  await flush(CARD_POLL_MS * 2);
+  expect(screen.getByRole('img', { name: 'Keyboard battery 9%' })).toBeTruthy();
+});
+
 it('a theme made on the light page appears without a restart, and nothing is read twice for nothing', async () => {
   let asked = 0;
   mocks.set('wall2_keyboard_about', () => ((asked += 1), { ...about }));
