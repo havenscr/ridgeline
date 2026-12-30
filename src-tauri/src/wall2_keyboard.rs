@@ -273,7 +273,7 @@ pub struct KeyboardStatus {
 /// Only the parts the card and the Tools page draw.
 fn shape_state(v: &Value) -> Option<Value> {
     let m = v.as_object()?;
-    let keep = ["look", "palette", "music", "speed", "tone", "bright", "depth", "eggs_on", "eggs", "options", "playing", "paused", "problem", "frame", "hits", "hearing", "scenes", "themes", "battery"];
+    let keep = ["look", "palette", "music", "speed", "tone", "bright", "depth", "eggs_on", "eggs", "options", "playing", "paused", "problem", "frame", "hits", "hearing", "scenes", "themes", "battery", "cable"];
     Some(Value::Object(m.iter().filter(|(k, _)| keep.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect()))
 }
 
@@ -360,8 +360,8 @@ mod tests {
 
     #[test]
     fn the_state_carries_only_what_the_card_draws() {
-        let s = shape_state(&json!({"look":"rain","frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1,"scenes":[["3f","Work",true]],"themes":[],"battery":{"percent":84,"at":1},"opts":{},"home":255,"unsaved":"C:/secret"})).unwrap();
-        assert_eq!(s, json!({"look":"rain","frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1,"scenes":[["3f","Work",true]],"themes":[],"battery":{"percent":84,"at":1}}));
+        let s = shape_state(&json!({"look":"rain","frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1,"scenes":[["3f","Work",true]],"themes":[],"battery":{"percent":84,"at":1},"cable":true,"opts":{},"home":255,"unsaved":"C:/secret"})).unwrap();
+        assert_eq!(s, json!({"look":"rain","frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1,"scenes":[["3f","Work",true]],"themes":[],"battery":{"percent":84,"at":1},"cable":true}));
         assert_eq!(shape_state(&json!([1])), None);
     }
 
