@@ -233,6 +233,8 @@ keyboard itself and ships no such program. What `src-tauri/src/wall2_keyboard.rs
   usual value, and for a range its lowest, highest and step), `eggs` (the key effects: id, name, one line, whether it can
   be tried, and a few words for one without settings) and `eggs_note`. `GET /state`: `bright` and `depth` (0 to 1), `eggs`
   (on or off by id) and `options` (the values, by look or effect).
+- Also optional in `GET /state`: `battery` (`percent`, `at` in seconds, and `left`, the hours of use left or null) and
+  `cable` (true while the keyboard is on the cable, where the page shows that instead of a level).
 - `POST /set`: one changed choice as JSON. A hit setting is `{ "opt": [effect, setting, value] }`, where the setting is the
   hit's id for its switch, and that id with `_sens` for its sensitivity (`sens` for an effect with one slider). Any other
   setting goes the same way, a color as `#rrggbb`. A key effect goes as `{ "eggs": { id: true or false } }`.
