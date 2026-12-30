@@ -48,6 +48,11 @@ const MUSIC = [
   ['bars', 'Bars', 'A sound meter. Bass left, highs right.'],
   ['flood', 'Flood', 'Every beat sweeps a new color over the board.'],
   ['muncher', 'Muncher', 'Arcade chase, one step per beat.'],
+  ['shapes', 'Shapes', 'One shape per sound.'],
+  ['floor', 'Dance floor', 'Big tiles change color on a kick.'],
+  ['river', 'Sound river', 'The last seconds of sound flow from right to left.'],
+  ['pads', 'Drum pads', 'Each drum owns a part.'],
+  ['fireworks', 'Fireworks', 'A kick sends up a rocket that bursts.'],
 ];
 
 const PALETTES = [

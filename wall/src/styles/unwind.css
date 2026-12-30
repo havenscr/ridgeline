@@ -6254,6 +6254,10 @@ button.sp-qrow:hover {
   border: 1px solid var(--line);
   background: #080612;
 }
+/* The card has 17 looks or nine music effects to show under it. */
+.kb-card .kb-board {
+  height: 150px;
+}
 .kb-looks {
   display: flex;
   flex-wrap: wrap;
@@ -6314,7 +6318,7 @@ button.sp-qrow:hover {
   font: 500 var(--fs-16)/1.2 var(--body);
   cursor: pointer;
 }
-.kb-looks + .kb-fold {
+.ls-cardhead + .kb-fold {
   padding-left: 0;
 }
 .kb-fold:hover {

@@ -187,7 +187,7 @@ export function KeyboardCard() {
   const about = useKeyboard((s) => s.about);
   const failure = useKeyboard((s) => s.failure);
   const ref = useRef<HTMLDivElement>(null);
-  // The wall is too low for both parts at once: the hits and the looks without music take turns.
+  // The wall is too low for both parts at once: the looks with music and those without take turns.
   const [quiet, setQuiet] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -231,9 +231,9 @@ export function KeyboardCard() {
       {s && about && (
         <>
           <Group icon={<IconWaveform size={20} aria-hidden="true" />} title="With music" aside={<KeyboardSwitch id="kb-music" label="Follow the beat" on={status.on} note="Plays the music on the keyboard. The same switch as on the Keyboard chip." onClick={() => void toggle()} />}>
-            <Looks label="Look with music" list={about.music} picked={s.music} onPick={(music) => change({ music })} />
+            {!(hits && quiet) && <Looks label="Look with music" list={about.music} picked={s.music} onPick={(music) => change({ music })} />}
             {hits && !quiet && <Hits effect={s.music} name={nameOf(about.music, s.music)} hits={hits} />}
-            {hits && quiet ? <Fold part="keyboard-hits-fold" label="What it reacts to" words={`Reacts to ${heard}`} onOpen={() => setQuiet(false)} /> : <WithSync id="kb-with-sync" />}
+            {hits && quiet ? <Fold part="keyboard-hits-fold" label="Looks with music" words={`${nameOf(about.music, s.music)}, reacts to ${heard}`} onOpen={() => setQuiet(false)} /> : <WithSync id="kb-with-sync" />}
           </Group>
           <Group icon={<IconKeyboard size={20} aria-hidden="true" />} title="No music" aside={hits && !quiet ? <Fold part="keyboard-quiet-fold" label="Looks without music" words={nameOf(about.routines, s.look)} onOpen={() => setQuiet(true)} /> : <KeyboardSwitch id="kb-keys" label="Key effects" on={s.eggs_on} note="Backspace, Escape and the other keys that light up when pressed." onClick={() => change({ eggs_on: !s.eggs_on })} />}>
             {(!hits || quiet) && <Looks label="Look without music" list={about.routines} picked={s.look} onPick={(look) => change({ look })} />}

@@ -251,7 +251,7 @@ it('Bars has one sensitivity and no switches, right after it is picked', async (
   expect(changes()).toEqual([{ music: 'bars' }, { opt: ['bars', 'sens', 60] }]);
 });
 
-it('the hits and the looks without music take turns, and the card opens on the hits', async () => {
+it('the looks with music and those without take turns, and the card opens on the first', async () => {
   withHits();
   await show();
   await openCard();
@@ -260,8 +260,10 @@ it('the hits and the looks without music take turns, and the card opens on the h
   expect(screen.getByRole('button', { name: 'Arcade chase' })).toBeTruthy();
   expect(screen.getByRole('switch', { name: 'Key effects' })).toBeTruthy();
   expect(screen.queryByLabelText('Kick sensitivity')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'What it reacts to: Reacts to kick' }));
+  expect(screen.queryByRole('button', { name: 'Bars' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Looks with music: Rings, reacts to kick' }));
   expect(screen.getByLabelText('Kick sensitivity')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Bars' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Looks without music: Pixel rain' }));
   fireEvent.keyDown(window, { key: 'Escape' });
   await openCard();

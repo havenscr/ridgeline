@@ -4,7 +4,7 @@
 
 - Keyboard music: with a keyboard light program on this PC (`keyboardLightsUrl` in `feeds.json`), Office moods gains a Keyboard chip. Its switch plays the music on the keyboard alone; its card shows the keyboard live and picks the looks.
 - Music sync also turns on the keyboard. The switch for that is in the light sync settings and on the Keyboard card, and is on by default.
-- The Keyboard card sets what each music effect reacts to: kick, snare and highs, each with a switch and a sensitivity. Bars has one sensitivity. The looks without music fold to one line, one click away.
+- The Keyboard card sets what each music effect reacts to: kick, snare and highs, each with a switch and a sensitivity. Bars has one sensitivity. The looks with music and those without take turns, one click away.
 - Tools has a Keyboard page: every setting of the keyboard light program, in four tabs (Look, Music, Key effects, Colors), under a live picture of the keyboard. It adds color themes, the settings of each look, a color and strength for each key effect, brightness, color depth and Pause for Launcher. The Keyboard card links to it. The page shows only with a light program set up.
 - The Keyboard page shows the scenes saved in the light program beside the picture, one click each, and the keyboard's battery level on the title line. Key effects is a list with the settings of the clicked effect beside it, so every setting is there, fade time and status key colors too. Themes made in the light program show up without a restart.
 
