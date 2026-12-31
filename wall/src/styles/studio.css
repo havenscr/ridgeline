@@ -161,6 +161,10 @@
   --tg-px: 10px;
   --tg-gap: 8px;
 }
+/* Four equal tiles. When neither key light answers, the first tile holds a sentence and takes the room it needs. */
+.st-block > .st-switches:not(:has(> .st-tg.warn[aria-disabled='true'])) > .st-tg {
+  flex: 1 1 0;
+}
 /* A zone group is dimmed at its switch, not at its name: the name stays readable (7 to 1, not 4.4 to 1). */
 .st-tg-sw.dim .st-sw {
   opacity: 0.65;
