@@ -4,6 +4,9 @@ import { awayWords, isFailedRead, tileState } from './homeModel';
 import { canChange, useHome } from './homeStore';
 import type { Group, HomeWord, Studio } from './home';
 
+/** The word on a tile where the home app's own name is too long for four equal tiles; the tip, the card and assistive tech keep the full name. */
+const SHORT: Partial<Record<Group['id'], string>> = { behindMonitor: 'Monitor' };
+
 /** One room switch tile: the name that opens the group's card, and the switch at the right. Its knob takes the home app's colour, else the default. */
 export function RoomTile({ studio, g, canWrite, menu }: { studio: Studio; g: Group; canWrite: boolean; menu?: ComponentProps<typeof NameButton>['menu'] }) {
   const st = tileState(studio, g, canWrite);
@@ -11,7 +14,7 @@ export function RoomTile({ studio, g, canWrite, menu }: { studio: Studio; g: Gro
   const cls = `st-tg st-room${on ? ' on' : ''}${st.disabled ? ' dis' : ''}`;
   return (
     <div className={cls} data-group={g.id}>
-      <NameButton id={g.id} label={g.label} menu={menu} />
+      <NameButton id={g.id} label={g.label} short={SHORT[g.id]} menu={menu} />
       <TileSwitch label={g.label} on={on} dim={st.dim} disabled={st.disabled} knob={g.colour ?? undefined} tipText={st.tip} onClick={() => void useHome.getState().setGroup(g.id, !on)} />
       {!st.disabled && !st.dim && <TileLevel on={on} level={g.level} colour={g.colour ?? 'var(--cyan)'} />}
     </div>
@@ -22,7 +25,7 @@ export function RoomTile({ studio, g, canWrite, menu }: { studio: Studio; g: Gro
 export function AwayTile({ g, word }: { g: Group; word: HomeWord | null }) {
   return (
     <div className="st-tg st-room dis" data-group={g.id}>
-      <NameButton id={g.id} label={g.label} />
+      <NameButton id={g.id} label={g.label} short={SHORT[g.id]} />
       <TileSwitch label={g.label} on={g.on} dim disabled tipText={`${g.label}: ${awayWords(word).tip}`} />
     </div>
   );

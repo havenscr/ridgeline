@@ -88,6 +88,8 @@ it('ready, nothing on: Normal first and lit, then the preset chips in the home a
   expect(screen.getByText(/regular routines\./)).toBeTruthy();
   expect(screen.getByText(/Key lights 60%, 4400 K/)).toBeTruthy();
   expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual(['Key lights', 'Panels', 'Behind monitor', 'Overhead']);
+  // Four equal tiles: the long name is short on its tile, and whole for assistive tech.
+  expect(screen.getByRole('button', { name: 'Behind monitor' }).textContent).toBe('Monitor');
   expect(screen.queryByText(/does not offer them here yet/)).toBeNull();
 });
 
