@@ -1,5 +1,9 @@
 # Changelog
 
+## Not released yet
+
+- The Keyboard switch shows when the keyboard light program follows the music by itself, and turning it off stops that too. It used to stay dark while the keyboard kept playing.
+
 ## 1.1.1
 
 - Music sync on the Watch page: the box that asks before it takes the lights back from Music lights on Home can be clicked now. The empty part of the right side lay over it, so neither button worked and the box stayed. The same fix covers the right end of the color palettes.

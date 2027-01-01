@@ -101,6 +101,34 @@ it('the switch plays music on the keyboard alone, not tied to Music sync', async
   expect(chip().getAttribute('aria-checked')).toBe('false');
 });
 
+it('a light program that listens by itself shows as on, and one click stops it', async () => {
+  program.listen = program.playing = true;
+  await show();
+  expect(chip().getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(chip());
+  await flush();
+  expect(sent('wall2_keyboard_music').map((c) => c.args)).toEqual([{ on: false, follow: false }]);
+  expect(sent('wall2_keyboard_set').map((c) => c.args)).toEqual([{ change: { listen: false } }]);
+  expect(chip().getAttribute('aria-checked')).toBe('false');
+  // On again is the wall's own music: the program's listening stays off.
+  fireEvent.click(chip());
+  await flush();
+  expect(sent('wall2_keyboard_music')[1].args).toEqual({ on: true, follow: false });
+  expect(sent('wall2_keyboard_set')).toHaveLength(1);
+  expect(chip().getAttribute('aria-checked')).toBe('true');
+});
+
+it('Music sync leaves a light program that listens by itself as it is, and a paused one does not count as on', async () => {
+  program.listen = true;
+  await show();
+  await act(() => useLightSync.getState().start());
+  await flush();
+  expect(sent('wall2_keyboard_music')).toHaveLength(0);
+  program.paused = true;
+  await flush(IDLE_POLL_MS);
+  expect(chip().getAttribute('aria-checked')).toBe('false');
+});
+
 it('Music sync turns on the keyboard by default, and that session follows sync', async () => {
   await show();
   await act(() => useLightSync.getState().start());

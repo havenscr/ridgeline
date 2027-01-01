@@ -234,7 +234,8 @@ keyboard itself and ships no such program. What `src-tauri/src/wall2_keyboard.rs
   be tried, and a few words for one without settings) and `eggs_note`. `GET /state`: `bright` and `depth` (0 to 1), `eggs`
   (on or off by id) and `options` (the values, by look or effect).
 - Also optional in `GET /state`: `battery` (`percent`, `at` in seconds, and `left`, the hours of use left or null) and
-  `cable` (true while the keyboard is on the cable, where the page shows that instead of a level).
+  `cable` (true while the keyboard is on the cable, where the page shows that instead of a level), and `listen` (true
+  while the program may listen to this PC by itself).
 - `POST /set`: one changed choice as JSON. A hit setting is `{ "opt": [effect, setting, value] }`, where the setting is the
   hit's id for its switch, and that id with `_sens` for its sensitivity (`sens` for an effect with one slider). Any other
   setting goes the same way, a color as `#rrggbb`. A key effect goes as `{ "eggs": { id: true or false } }`.
@@ -242,8 +243,10 @@ keyboard itself and ships no such program. What `src-tauri/src/wall2_keyboard.rs
   once per audio frame (about 30 a second), and twice a second in silence. The program goes back to its normal look by
   itself when these stop, so the wall has nothing to undo after a lock or a crash.
 
+The Keyboard switch is on while the keyboard follows the music, sent by the wall or heard by the program itself
+(`listen`). Off ends both: the wall's session, and `{ "listen": false }` to the program.
 The Keyboard switch starts a session of its own; Music sync starts one that ends with it (`follow`), unless the
-`wall2-keyboard-with-sync` key is `off`. Mocks: `?kb=off`, `on`, `down`, `paused`, and
+`wall2-keyboard-with-sync` key is `off`. Mocks: `?kb=off`, `on`, `ears` (the program listens by itself), `down`, `paused`, and
 `?kbhits=none` for a program without hit settings and without what the Tools page needs. `?kblook=<id>` and
 `?kbmusic=<id>` pick what it starts with, and `?tools=keyboard` opens the page. The program finds snare and highs in the bands itself; the beat is the kick.
 

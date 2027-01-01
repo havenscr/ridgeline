@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { keyboardAbout, keyboardMusic, keyboardSet, keyboardStatus } from '../../bridge/keyboard';
 import { loadKeyboardWithSync, saveKeyboardWithSync } from '../../settings/settings';
 import { useLightSync } from '../lightsync/store';
-import { withChange, type KeyboardAbout, type KeyboardChange, type KeyboardStatus } from './model';
+import { followsMusic, withChange, type KeyboardAbout, type KeyboardChange, type KeyboardStatus } from './model';
 
 /** How often the chip reads the light program: music off, music on, and with the card open (its picture is live). */
 export const IDLE_POLL_MS = 5000;
@@ -27,7 +27,7 @@ interface KeyboardStore {
   poll: () => Promise<void>;
   setOpen: (open: boolean) => void;
   setPage: (page: boolean) => void;
-  /** The chip's switch: music on the keyboard by itself, whatever Music sync does. */
+  /** The chip's switch: music on the keyboard by itself, whatever Music sync does. Off also ends the light program's own listening. */
   toggle: () => Promise<void>;
   change: (c: KeyboardChange) => void;
   setWithSync: (on: boolean) => void;
@@ -64,6 +64,8 @@ async function music(on: boolean, follow: boolean): Promise<void> {
   useKeyboard.setState({ busy: true, failure: null });
   try {
     await keyboardMusic(on, follow);
+    // Off means off: a light program that also listens by itself would play on.
+    if (!on && useKeyboard.getState().status?.state?.listen) await keyboardSet({ listen: false });
   } catch (e) {
     // Without a keyboard set up, Music sync alone is what was asked for.
     if (word(e) !== 'not-set-up') useKeyboard.setState({ failure: word(e) });
@@ -90,7 +92,7 @@ export const useKeyboard = create<KeyboardStore>((set, get) => ({
       const { status: had, busy, about } = get();
       const held = from - changedAt < HOLD_MS || sending;
       const state = held && had?.state && status.state ? { ...had.state, frame: status.state.frame, playing: status.state.playing, problem: status.state.problem, hearing: status.state.hearing } : status.state;
-      set({ status: { setUp: status.setUp, on: busy && had ? had.on : status.on, state } });
+      set({ status: { setUp: status.setUp, on: busy && had ? had.on : followsMusic(status.on, status.state), state } });
       const themes = JSON.stringify(status.state?.themes);
       // Read again when the light program comes back, or its own themes change: what it offers may be new.
       if (!status.state) aboutFor = null;

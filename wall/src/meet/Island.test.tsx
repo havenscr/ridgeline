@@ -15,6 +15,8 @@ vi.mock('../onair/useOnAirLiveReport', () => ({ useOnAirLive: () => live }));
 vi.mock('./useBrief', () => ({ useBrief: (key: string | null) => (key === 'next' ? nextBrief : key ? brief : { out: null, err: null, gaveUp: false, loading: false, retry: () => {} }) }));
 
 const d = (over: Partial<MeetingDetails> = {}): MeetingDetails => ({ calledBy: null, people: [], peopleMore: 0, invite: null, ...over });
+// A fixed day in the year of the mock briefs: a date from another year shows its year.
+vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 11, 10, 0) });
 const now = Date.now();
 const mtg = (title: string, startIn: number, details: MeetingDetails | null, key = title): Meeting => ({ key, accountId: 'a', title, start: new Date(now + startIn).toISOString(), end: new Date(now + startIn + 3_600_000).toISOString(), canJoin: false, details });
 const draw = (details: MeetingDetails | null, extra: Partial<Parameters<typeof Island>[0]> = {}) => render(<Island details={details} briefKey="k" {...extra} />);
