@@ -1,8 +1,9 @@
 # Changelog
 
-## Not released yet
+## 1.1.2
 
 - The Keyboard switch shows when the keyboard light program follows the music by itself, and turning it off stops that too. It used to stay dark while the keyboard kept playing.
+- On Air: the four studio light tiles have the same width. The long name of the monitor light shows as Monitor on its tile, and in full in its tip and card.
 
 ## 1.1.1
 
