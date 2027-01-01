@@ -5,7 +5,8 @@
 //! (`http://127.0.0.1:<port>`); without it the Keyboard chip is not drawn. The wall never talks to the keyboard
 //! itself. While the switch is on, a thread takes each new audio frame from the light sync slot, runs its own beat
 //! detector and posts `{ bands, beat }` to `/music`. When the posts stop, the program goes back to its normal look
-//! by itself, so there is nothing to undo. `follow` ties the session to Music sync: it ends when sync does.
+//! by itself. A program that can also listen to this PC by itself (`listen`) is told to stop that when the switch goes
+//! off, or the music would play on. `follow` ties the session to Music sync: it ends when sync does.
 //! No audio, only 32 loudness numbers and the beat, leaves the wall, and only to this PC.
 
 use crate::wall2_lightsync::{self, beat};
@@ -253,7 +254,7 @@ fn choice(change: &Value) -> Option<Value> {
         },
         "eggs" => v.as_object().is_some_and(|m| m.len() == 1 && m.iter().all(|(k, v)| id(&json!(k)) && v.is_boolean())),
         "bright" | "depth" | "tone" | "speed" => v.as_f64().is_some_and(|n| (0.0..=100.0).contains(&n)),
-        "eggs_on" | "paused" => v.is_boolean(),
+        "eggs_on" | "paused" | "listen" => v.is_boolean(),
         _ => false,
     };
     ok.then(|| change.clone())
@@ -273,7 +274,7 @@ pub struct KeyboardStatus {
 /// Only the parts the card and the Tools page draw.
 fn shape_state(v: &Value) -> Option<Value> {
     let m = v.as_object()?;
-    let keep = ["look", "palette", "music", "speed", "tone", "bright", "depth", "eggs_on", "eggs", "options", "playing", "paused", "problem", "frame", "hits", "hearing", "scenes", "themes", "battery", "cable"];
+    let keep = ["look", "palette", "music", "speed", "tone", "bright", "depth", "eggs_on", "eggs", "options", "playing", "listen", "paused", "problem", "frame", "hits", "hearing", "scenes", "themes", "battery", "cable"];
     Some(Value::Object(m.iter().filter(|(k, _)| keep.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect()))
 }
 
@@ -350,18 +351,18 @@ mod tests {
 
     #[test]
     fn the_card_changes_one_listed_choice_at_a_time() {
-        for ok in [json!({"look":"rain"}), json!({"music":"rings"}), json!({"palette":"ocean"}), json!({"tone":50}), json!({"speed":1.5}), json!({"eggs_on":false}), json!({"paused":false}), json!({"opt":["rings","snare",true]}), json!({"opt":["rings","kick_sens",70]}), json!({"opt":["rain","rest","#19C5ff"]}), json!({"eggs":{"blast":false}}), json!({"bright":0.5}), json!({"depth":0}), json!({"scene":"3fa94c01"}), json!({"palette":"own3fa94c01"})] {
+        for ok in [json!({"look":"rain"}), json!({"music":"rings"}), json!({"palette":"ocean"}), json!({"tone":50}), json!({"speed":1.5}), json!({"eggs_on":false}), json!({"paused":false}), json!({"listen":false}), json!({"opt":["rings","snare",true]}), json!({"opt":["rings","kick_sens",70]}), json!({"opt":["rain","rest","#19C5ff"]}), json!({"eggs":{"blast":false}}), json!({"bright":0.5}), json!({"depth":0}), json!({"scene":"3fa94c01"}), json!({"palette":"own3fa94c01"})] {
             assert_eq!(choice(&ok), Some(ok.clone()));
         }
-        for bad in [json!({}), json!([]), json!({"home":3}), json!({"look":"../x"}), json!({"look":""}), json!({"tone":"50"}), json!({"tone":101}), json!({"eggs_on":1}), json!({"look":"rain","tone":5}), json!({"opt":["rings","snare"]}), json!({"opt":["rings","snare",null]}), json!({"opt":["rings","snare","on"]}), json!({"opt":["../x","snare",true]}), json!({"opt":["rings","kick_sens",101]}), json!({"opt":"rings"}), json!({"opt":["rain","rest","#19c5f"]}), json!({"opt":["rain","rest","19c5ff0"]}), json!({"opt":["rain","rest","#19c5fg"]}), json!({"eggs":{}}), json!({"eggs":{"blast":1}}), json!({"eggs":{"../x":true}}), json!({"eggs":{"blast":true,"code":true}}), json!({"eggs":true}), json!({"bright":"1"}), json!({"play":"blast"}), json!({"scene":["3fa94c01"]}), json!({"scene_del":"3fa94c01"})] {
+        for bad in [json!({}), json!([]), json!({"home":3}), json!({"look":"../x"}), json!({"look":""}), json!({"tone":"50"}), json!({"tone":101}), json!({"eggs_on":1}), json!({"listen":0}), json!({"look":"rain","tone":5}), json!({"opt":["rings","snare"]}), json!({"opt":["rings","snare",null]}), json!({"opt":["rings","snare","on"]}), json!({"opt":["../x","snare",true]}), json!({"opt":["rings","kick_sens",101]}), json!({"opt":"rings"}), json!({"opt":["rain","rest","#19c5f"]}), json!({"opt":["rain","rest","19c5ff0"]}), json!({"opt":["rain","rest","#19c5fg"]}), json!({"eggs":{}}), json!({"eggs":{"blast":1}}), json!({"eggs":{"../x":true}}), json!({"eggs":{"blast":true,"code":true}}), json!({"eggs":true}), json!({"bright":"1"}), json!({"play":"blast"}), json!({"scene":["3fa94c01"]}), json!({"scene_del":"3fa94c01"})] {
             assert_eq!(choice(&bad), None, "{bad}");
         }
     }
 
     #[test]
     fn the_state_carries_only_what_the_card_draws() {
-        let s = shape_state(&json!({"look":"rain","frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1,"scenes":[["3f","Work",true]],"themes":[],"battery":{"percent":84,"at":1},"cable":true,"opts":{},"home":255,"unsaved":"C:/secret"})).unwrap();
-        assert_eq!(s, json!({"look":"rain","frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1,"scenes":[["3f","Work",true]],"themes":[],"battery":{"percent":84,"at":1},"cable":true}));
+        let s = shape_state(&json!({"look":"rain","listen":true,"frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1,"scenes":[["3f","Work",true]],"themes":[],"battery":{"percent":84,"at":1},"cable":true,"opts":{},"home":255,"unsaved":"C:/secret"})).unwrap();
+        assert_eq!(s, json!({"look":"rain","listen":true,"frame":[[1,2,3]],"hits":{"rings":[["kick","Kick",true,50]]},"hearing":{"kick":0.5},"eggs":{"blast":true},"options":{"rain":{"trail":4}},"bright":1,"depth":1,"scenes":[["3f","Work",true]],"themes":[],"battery":{"percent":84,"at":1},"cable":true}));
         assert_eq!(shape_state(&json!([1])), None);
     }
 

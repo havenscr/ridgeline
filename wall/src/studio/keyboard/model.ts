@@ -23,6 +23,8 @@ export interface KeyboardState {
   options?: Readonly<Record<string, Readonly<Record<string, OptionValue>>>>;
   /** The keyboard shows a music effect now. */
   playing: boolean;
+  /** It listens to this PC by itself, without the wall. An older light program does not say. */
+  listen?: boolean;
   /** Paused by hand so another program can use the keyboard. */
   paused: boolean;
   /** Why the keyboard shows nothing, in the program's own words, or empty. */
@@ -46,7 +48,7 @@ export type Scene = readonly [string, string, boolean];
 export interface KeyboardStatus {
   /** An address is set; false hides the chip. */
   setUp: boolean;
-  /** The wall is sending music. */
+  /** The keyboard follows the music: the wall sends it, or the light program listens by itself (`followsMusic`). The native side reports only the first. */
   on: boolean;
   /** Null when the light program does not answer. */
   state: KeyboardState | null;
@@ -73,7 +75,7 @@ export interface KeyboardAbout {
 }
 
 /** One changed choice; the native side takes one at a time. */
-export type KeyboardChange = Partial<Pick<KeyboardState, 'look' | 'palette' | 'music' | 'speed' | 'tone' | 'bright' | 'depth' | 'eggs_on' | 'paused'>> & {
+export type KeyboardChange = Partial<Pick<KeyboardState, 'look' | 'palette' | 'music' | 'speed' | 'tone' | 'bright' | 'depth' | 'eggs_on' | 'paused' | 'listen'>> & {
   /** One setting: the look or effect, the setting (a hit has `kick`, its switch, and `kick_sens`, its sensitivity), and the value. */
   opt?: readonly [string, string, OptionValue];
   /** One key effect, on or off. */
@@ -81,6 +83,9 @@ export type KeyboardChange = Partial<Pick<KeyboardState, 'look' | 'palette' | 'm
   /** Puts a saved scene on the keyboard. */
   scene?: string;
 };
+
+/** Whether the keyboard follows the music: the wall sends it, or the light program listens by itself. Then the switch is on, whoever does it. */
+export const followsMusic = (sending: boolean, s: KeyboardState | null): boolean => sending || (s?.listen === true && !s.paused);
 
 /** The state with one change in it, as the program will report it. */
 export function withChange(s: KeyboardState, { opt, eggs, scene, ...plain }: KeyboardChange): KeyboardState {

@@ -7,6 +7,7 @@ import { knob } from './long';
  *
  *   ?kb=off      set up, no music on it (the Keyboard chip shows; without `kb` it is not set up and stays hidden)
  *   ?kb=on       the music plays on it
+ *   ?kb=ears     the light program listens to the PC by itself, without the wall
  *   ?kb=down     set up, but the light program does not answer
  *   ?kb=paused   the light program is paused by hand
  *   ?kbhits=none a light program from before the hit settings and the Tools page
@@ -212,16 +213,17 @@ export function registerKeyboardMocks(): void {
   const kb = knob('kb');
   let on = kb === 'on';
   const old = knob('kbhits') === 'none';
-  const state = { look: knob('kblook') ?? 'rain', palette: 'synthwave', music: knob('kbmusic') ?? 'rings', speed: 1.5, tone: 50, bright: 1, depth: 1, eggs_on: true, paused: kb === 'paused', problem: '' };
+  const state = { look: knob('kblook') ?? 'rain', palette: 'synthwave', music: knob('kbmusic') ?? 'rings', speed: 1.5, tone: 50, bright: 1, depth: 1, eggs_on: true, paused: kb === 'paused', listen: kb === 'ears', problem: '' };
   const names = ['Work', 'Gaming', 'Night', 'Movie', 'Reading late', 'Streaming', 'Party', 'Focus', 'Morning', 'Calls', 'Music', 'Weekend'];
   let scenes: KeyboardState['scenes'] = names.slice(0, Number(knob('kbscenes') ?? 4)).map((n, i) => [`s${i}`, n, i === 1]);
   let more: Pick<KeyboardState, 'eggs' | 'options'> = { eggs: { glow: true, status: true, typing: true, backspace: true, escape: true, blast: true, camera: true, code: true, surprise: false }, options: VALUES };
   const three = (snare: boolean): Hit[] => [['kick', 'Kick', true, 50], ['snare', 'Snare', snare, 70], ['highs', 'Highs', false, 30]];
   let hits: Record<string, readonly Hit[]> = { rings: three(true), bars: [['sens', 'Sensitivity', null, 50]], flood: three(false), muncher: three(false) };
+  const music = (): boolean => on || state.listen;
   mocks.set('wall2_keyboard_status', () => ({
     setUp: kb !== null,
     on,
-    state: kb === null || kb === 'down' ? null : { ...state, playing: on, frame: frame(on), ...(old ? { bright: undefined, depth: undefined } : { ...more, hits, scenes, themes: [], battery: { percent: 84, at: 1798571977, left: 41.3 }, hearing: on ? { kick: 0.64, snare: 0.38, highs: 0.22, sens: 0.7 } : {} }) },
+    state: kb === null || kb === 'down' ? null : { ...state, playing: music(), frame: frame(music()), ...(old ? { bright: undefined, depth: undefined } : { ...more, hits, scenes, themes: [], battery: { percent: 84, at: 1798571977, left: 41.3 }, hearing: music() ? { kick: 0.64, snare: 0.38, highs: 0.22, sens: 0.7 } : {} }) },
   }));
   mocks.set('wall2_keyboard_about', () => (kb === null ? Promise.reject('not-set-up') : { keys: KEYS, routines: ROUTINES, music: MUSIC, ...(old ? {} : { palettes: PALETTES, options: OPTIONS, eggs: EGGS, eggs_note: EGGS_NOTE }) }));
   mocks.set('wall2_keyboard_set', (args) => {
